@@ -1,5 +1,4 @@
 """Dữ liệu cho lọc cộng tác và bộ chấm theo nhóm (mục 3.3–3.5, 8.1–8.2). Chỉ cần numpy/pandas."""
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -111,17 +110,7 @@ def test_stage_test2_learns_on_all_three_splits(tmp_path):
         cfdata.load(tmp_path, "test3")
 
 
-def _load_script(name):
-    import importlib.util
-    p = Path(__file__).resolve().parents[1] / "scripts" / name
-    spec = importlib.util.spec_from_file_location(name.removesuffix(".py").replace("-", "_"), p)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def test_select_test2_window():
-    m = _load_script("15_make_test2.py")
     df = frame([
         ("u", "a", 50),     # trước cửa sổ
         ("u", "a", 120),    # lặp lại cặp đã có trước đó -> bỏ
@@ -131,5 +120,5 @@ def test_select_test2_window():
         ("v", "d", 150), ("v", "d", 160),  # trùng trong cửa sổ -> giữ lần đầu
         (None, "e", 140),   # thiếu user_id -> bỏ
     ])
-    out = m.select_window(df, ["u", "v"], 100, 200)
+    out = cfdata.select_window(df, ["u", "v"], 100, 200)
     assert sorted(zip(out.user_id, out.parent_asin, out.timestamp, strict=True)) == [("u", "b", 110), ("v", "d", 150)]
