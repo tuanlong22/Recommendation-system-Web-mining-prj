@@ -10,6 +10,7 @@ Nội dung zip:
   data/        interactions_{train,val,test}.csv.gz
   data/stage_val/   user_aspect.csv.gz, item_aspect.csv.gz           (hồ sơ dựng từ review train)
   data/stage_test/  user_aspect.csv.gz, item_aspect.csv.gz, review_aspects.csv.gz  (dựng từ review train + val)
+  data/stage_test2/ như stage_test, dựng từ review train + val + test; chỉ có khi đã chạy scripts/15_make_test2.py
   manifest.json
 """
 from __future__ import annotations
@@ -87,6 +88,7 @@ def main() -> None:
     cfdata.export_csv(sd, data_dir)
     cut_val = int(cfdata.read_split(sd, "val").timestamp.min())
     cut_test = int(cfdata.read_split(sd, "test").timestamp.min())
+    has_t2 = (sd / "interactions_test2.pkl").exists()
 
     rv = pd.read_pickle(sd / "reviews_sample.pkl")
     tr_rv = rv[rv.split == "train"].reset_index(drop=True)
@@ -98,6 +100,12 @@ def main() -> None:
     va_rv["ts"] = pd.to_datetime(va_rv.timestamp, unit="ms")
     ra_va = mine(va_rv, a.workers)
     print(f"Review validation: {len(va_rv):,} ({len(ra_va):,} dòng khía cạnh) · {time.time() - t0:.0f}s", flush=True)
+    if has_t2:
+        te_rv = rv[rv.split == "test"].reset_index(drop=True)
+        te_rv["review_id"] = "T" + te_rv.index.astype(str).str.zfill(6)
+        te_rv["ts"] = pd.to_datetime(te_rv.timestamp, unit="ms")
+        ra_te = mine(te_rv, a.workers)
+        print(f"Review test: {len(te_rv):,} ({len(ra_te):,} dòng khía cạnh) · {time.time() - t0:.0f}s", flush=True)
 
     manifest = {
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "lexicon_version": LEXICON_VERSION,
@@ -106,6 +114,12 @@ def main() -> None:
         "stage_test": write_stage(data_dir / "stage_test", pd.concat([ra_tr, ra_va], ignore_index=True),
                                   pd.concat([tr_rv, va_rv], ignore_index=True), cut_test, with_ra=True),
     }
+    if has_t2:
+        cut_t2 = int(cfdata.read_split(sd, "test2").timestamp.min())
+        manifest["cutoff_test2_ms"] = cut_t2
+        manifest["stage_test2"] = write_stage(
+            data_dir / "stage_test2", pd.concat([ra_tr, ra_va, ra_te], ignore_index=True),
+            pd.concat([tr_rv, va_rv, te_rv], ignore_index=True), cut_t2, with_ra=True)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
