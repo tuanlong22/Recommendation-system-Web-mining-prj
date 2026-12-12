@@ -26,18 +26,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from aspectrec import cfdata  # noqa: E402
 
 
-def select_window(df: pd.DataFrame, window_users, start_ms: int, end_ms: int) -> pd.DataFrame:
-    """df: user_id, parent_asin, timestamp (ms), ... của toàn bộ dữ liệu.
-
-    Trả về tương tác trong [start_ms, end_ms) của người dùng thuộc window_users, sau khi khử trùng lặp
-    (người dùng, sản phẩm) trên toàn bộ dữ liệu, giữ lần sớm nhất.
-    """
-    d = df.dropna(subset=["user_id", "parent_asin", "timestamp"])
-    d = d.sort_values("timestamp", kind="stable").drop_duplicates(["user_id", "parent_asin"], keep="first")
-    d = d[(d.timestamp >= start_ms) & (d.timestamp < end_ms)]
-    return d[d.user_id.isin(set(window_users))].reset_index(drop=True)
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src", help="data/interim/interactions_all.pkl (scripts/01)")
@@ -62,7 +50,7 @@ def main() -> None:
     raw = raw.assign(user_id=users[raw.u.to_numpy()], parent_asin=items[raw.i.to_numpy()]).drop(columns=["u", "i"])
     print(f"Toàn bộ dữ liệu: {len(raw):,} dòng; người dùng trong cửa sổ đợt 1: {len(window_users):,}", flush=True)
 
-    t2 = select_window(raw, window_users, start_ms, end_ms)
+    t2 = cfdata.select_window(raw, window_users, start_ms, end_ms)
     t2["split"] = "test2"
     t2 = t2[[c for c in cols if c in t2.columns]]
     t2.to_pickle(sd / "interactions_test2.pkl")

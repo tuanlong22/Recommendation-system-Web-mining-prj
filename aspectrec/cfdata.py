@@ -35,6 +35,18 @@ def read_split(split_dir: str | Path, name: str) -> pd.DataFrame:
     return df[[c for c in EXPORT_COLS if c in df.columns]]
 
 
+def select_window(df: pd.DataFrame, window_users, start_ms: int, end_ms: int) -> pd.DataFrame:
+    """Tương tác trong [start_ms, end_ms) của người dùng thuộc window_users (dựng test 2, scripts/15).
+
+    df: user_id, parent_asin, timestamp (ms), ... của toàn bộ dữ liệu. Khử trùng lặp (người dùng, sản phẩm)
+    trên toàn bộ dữ liệu, giữ lần sớm nhất, giống scripts/02: cặp đã có trước cửa sổ thì bỏ.
+    """
+    d = df.dropna(subset=["user_id", "parent_asin", "timestamp"])
+    d = d.sort_values("timestamp", kind="stable").drop_duplicates(["user_id", "parent_asin"], keep="first")
+    d = d[(d.timestamp >= start_ms) & (d.timestamp < end_ms)]
+    return d[d.user_id.isin(set(window_users))].reset_index(drop=True)
+
+
 def export_csv(split_dir: str | Path, out_dir: str | Path | None = None) -> list[Path]:
     """Ghi interactions_{train,val,test}.csv.gz (và test2 nếu có) để mang lên Colab.
 
