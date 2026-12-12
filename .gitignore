@@ -1,0 +1,26 @@
+# Dữ liệu gốc và trung gian (vài GB) — không đưa lên git
+data/
+build/
+runs/
+artifacts/*
+!artifacts/README.md
+!artifacts/demo/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Môi trường / bí mật
+.env
+.streamlit/secrets.toml
+
+# Claude Code: thiết lập riêng của từng người
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Bảng giao việc: gửi trong nhóm chat, không đưa lên git
+docs/quan_ly/

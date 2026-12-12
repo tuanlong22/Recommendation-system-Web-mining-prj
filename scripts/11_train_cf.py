@@ -1,0 +1,95 @@
+"""Baseline B1–B3 (mục 7.1): Popularity, BPR-MF, LightGCN. Chấm theo nhóm bằng aspectrec.evaluate.
+
+Dùng:
+  python scripts/11_train_cf.py <split_dir> --model pop --out runs/pop_val
+  python scripts/11_train_cf.py <split_dir> --model lightgcn --layers 3 --lr 1e-3 --reg 1e-4 --out runs/lgcn3_val
+  # Học lại trên train + val với số epoch đã chọn, chấm test (chỉ một lần, mục 3.3):
+  python scripts/11_train_cf.py <split_dir> --stage test --model lightgcn --layers 3 --epochs 85 --no-early-stop \
+      --out runs/lgcn3_test
+
+<split_dir> chứa interactions_{train,val,test}.csv.gz (xuất bằng scripts/11a_export_colab.py) hoặc .pkl.
+Popularity chạy được trên máy không có torch. BPR-MF và LightGCN cần torch (Colab).
+
+Đầu ra trong --out:
+  summary.csv             chỉ số theo nhóm all / sparse / dense / unseen
+  per_user.csv.gz         chỉ số theo (người dùng, nhóm), dùng cho bootstrap (mục 8.3)
+  emb_user.npy, emb_item.npy, users.txt, items.txt   embedding cuối, dùng để gộp điểm (mục 7.2)
+  history.csv, run.json   loss và chỉ số theo epoch; cấu hình, epoch tốt nhất, thông tin dữ liệu
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from aspectrec import cfdata  # noqa: E402
+from aspectrec import evaluate as E  # noqa: E402
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("split_dir")
+    ap.add_argument("--stage", choices=["val", "test"], default="val")
+    ap.add_argument("--model", choices=["pop", "bpr", "lightgcn"], required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--dim", type=int, default=64)
+    ap.add_argument("--layers", type=int, default=3)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--reg", type=float, default=1e-4)
+    ap.add_argument("--batch", type=int, default=4096)
+    ap.add_argument("--epochs", type=int, default=300)
+    ap.add_argument("--eval-every", type=int, default=5)
+    ap.add_argument("--patience", type=int, default=6)
+    ap.add_argument("--no-early-stop", action="store_true")
+    ap.add_argument("--seed", type=int, default=0)
+    a = ap.parse_args()
+
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    data = cfdata.load(a.split_dir, a.stage)
+    print(f"Giai đoạn {a.stage}: {data.n_users:,} người dùng · {data.n_items:,} sản phẩm · "
+          f"{len(data.train_u):,} cặp học · {len(data.eval_users):,} người dùng được chấm")
+    if a.stage == "test":
+        print("CHÚ Ý: đang chấm trên TEST. Chỉ chạy khi đã chốt cấu hình trên validation (mục 3.3).")
+    run = {"model": a.model, "stage": a.stage, "data": data.info, "cutoff": data.cutoff}
+
+    if a.model == "pop":
+        score_fn = E.popularity_scores(data)
+    else:
+        if a.stage == "test" and not a.no_early_stop:
+            sys.exit("Giai đoạn test phải dùng --no-early-stop và --epochs = epoch tốt nhất trên validation "
+                     "(early stopping trên test là dùng test để chọn mô hình).")
+        from aspectrec import cf  # cần torch
+
+        cfg = cf.TrainConfig(model=a.model, dim=a.dim, layers=a.layers, lr=a.lr, reg=a.reg, batch=a.batch,
+                             epochs=a.epochs, eval_every=a.eval_every, patience=a.patience,
+                             early_stop=not a.no_early_stop, seed=a.seed)
+        res = cf.train(cfg, data)
+        np.save(out / "emb_user.npy", res["user_emb"])
+        np.save(out / "emb_item.npy", res["item_emb"])
+        (out / "users.txt").write_text("\n".join(data.users), encoding="utf-8")
+        (out / "items.txt").write_text("\n".join(data.items), encoding="utf-8")
+        pd.DataFrame(res["history"]).to_csv(out / "history.csv", index=False)
+        run.update({"config": res["config"], "best_epoch": res["best_epoch"]})
+        score_fn = cf.dot_scores(res["user_emb"], res["item_emb"])
+
+    summ, pu = E.evaluate(score_fn, data)
+    summ.to_csv(out / "summary.csv", index=False)
+    pu.to_csv(out / "per_user.csv.gz", index=False)
+    run["seconds"] = round(time.time() - t0, 1)
+    run["summary"] = summ.to_dict(orient="records")
+    (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=2, default=float), encoding="utf-8")
+    with pd.option_context("display.width", 200):
+        print(summ.round(4).to_string(index=False))
+    print(f"Xong sau {run['seconds']}s. Kết quả trong {out}")
+
+
+if __name__ == "__main__":
+    main()

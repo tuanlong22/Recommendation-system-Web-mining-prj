@@ -1,0 +1,65 @@
+{
+  "is_fake": false,
+  "created": "2026-12-12T01:04:29+00:00",
+  "train_end": "2023-02-27 05:12:09.229000",
+  "stage": "test",
+  "params": {
+    "beta": 0.1,
+    "gamma": 0.1,
+    "lam": 0.1,
+    "k": 1.0
+  },
+  "config_params": {
+    "A": {
+      "beta": null,
+      "gamma": null,
+      "lam": null,
+      "k": null,
+      "combo": "A"
+    },
+    "B": {
+      "beta": 0.1,
+      "gamma": null,
+      "lam": 0.0,
+      "k": null,
+      "combo": "B|beta0.1|lam0"
+    },
+    "C": {
+      "beta": 0.1,
+      "gamma": null,
+      "lam": 0.1,
+      "k": null,
+      "combo": "C|beta0.1|lam0.1"
+    },
+    "D": {
+      "beta": null,
+      "gamma": 0.1,
+      "lam": null,
+      "k": 1.0,
+      "combo": "D|gamma0.1|k1"
+    },
+    "D'": {
+      "beta": null,
+      "gamma": 0.1,
+      "lam": null,
+      "k": 3.0,
+      "combo": "D'|gamma0.1|k3"
+    },
+    "E": {
+      "beta": 0.1,
+      "gamma": 0.1,
+      "lam": 0.1,
+      "k": 1.0,
+      "combo": "E|beta0.1|gamma0.1|lam0.1|k1"
+    },
+    "E@sparse": {
+      "beta": 1.0,
+      "gamma": 0.1,
+      "lam": 0.1,
+      "k": 1.0,
+      "combo": "E|beta1|gamma0.1|lam0.1|k1"
+    }
+  },
+  "source": "notebooks/aspectrec_pipeline.ipynb",
+  "note": "Tên sản phẩm là mã ASIN vì bộ dữ liệu đã chia không kèm metadata sản phẩm."
+}

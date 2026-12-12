@@ -1,0 +1,80 @@
+"""Bước 3–6 đầu–cuối trên dữ liệu tổng hợp nhỏ: lưới A–E, chọn tham số, bootstrap, xuất demo hợp lệ."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from aspectrec import cfdata, stageio
+from aspectrec import evaluate as E
+from aspectrec import pipeline as P
+from aspectrec.aspects import ASPECT_KEYS
+
+SMALL = {"beta": (0.3, 1.0), "gamma": (0.5,), "lam": (0.3,), "k": (3,)}
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    rng = np.random.default_rng(0)
+    nu, ni = 40, 30
+    learn, target, ra = [], [], []
+    for u in range(nu):
+        its = rng.choice(ni, size=5, replace=False)
+        for t, i in enumerate(its[:4]):
+            learn.append((f"u{u}", f"i{i:02d}", 1672531200000 + t, 5))  # 1/1/2023
+            a = ASPECT_KEYS[(u + i) % 4]
+            ra.append((f"R{u}_{t}", f"u{u}", f"i{i:02d}", "2023-01-01T00:00:00", a,
+                       "positive" if (i % 3) else "negative", 0.5, f"câu về {a}"))
+        target.append((f"u{u}", f"i{its[4]:02d}", 1675000000000, 4))  # 29/1/2023
+    cols = ["user_id", "parent_asin", "timestamp", "rating"]
+    learn, target = pd.DataFrame(learn, columns=cols), pd.DataFrame(target, columns=cols)
+    data = cfdata.build(learn, target, "test")
+    ra = pd.DataFrame(ra, columns=["review_id", "user_id", "item_id", "timestamp", "aspect", "polarity", "score",
+                                   "evidence"])
+    sd = tmp_path_factory.mktemp("stage")
+    ua, ia = stageio.aspect_tables(ra, learn.groupby("user_id").size())
+    ua.to_csv(sd / "user_aspect.csv.gz", index=False)
+    ia.to_csv(sd / "item_aspect.csv.gz", index=False)
+    ra.to_csv(sd / "review_aspects.csv.gz", index=False)
+    asp = stageio.load(sd, data)
+    emb = (rng.normal(size=(data.n_users, 8)), rng.normal(size=(data.n_items, 8)))
+    comps = P.components(data, emb, asp, lams=(0.0, 0.3), ks=(3,), backend="numpy")
+    return data, learn, sd, asp, comps
+
+
+def test_combo_table_counts():
+    t = P.combo_table()
+    n = t.config.value_counts()
+    assert n["A"] == 1 and n["B"] == 4 and n["C"] == 12 and n["D"] == 8 and n["D'"] == 8 and n["E"] == 96
+    assert t.combo.is_unique
+
+
+def test_grid_matches_single_evaluation(world):
+    data, _, _, _, comps = world
+    table = P.combo_table(SMALL)
+    res, pu = P.run_grid(data, comps, table, batch=16, log=None)
+    a = res.set_index("combo").loc["A"]
+    ref, _ = E.evaluate(comps["lgcn"], data)
+    assert a["ndcg@10 all"] == pytest.approx(ref.set_index("group").loc["all", "ndcg@10"])
+    best = P.select(res)
+    assert set(best.index) >= set(P.CONFIGS)
+    params = P.params_of(best)
+    back = P.table_from_params({c: params[c] for c in P.CONFIGS})
+    w = dict(zip(table.combo, table.weights, strict=True))
+    for c in P.CONFIGS:
+        assert back.set_index("combo").loc[c, "weights"] == w[best.loc[c, "combo"]]
+    bs = P.bootstrap({c: pu[best.loc[c, "combo"]] for c in P.CONFIGS}, n=50)
+    assert {"E − A", "D − D'"} <= set(bs["so sánh"])
+
+
+def test_demo_export_is_valid(world, tmp_path):
+    data, learn, sd, asp, comps = world
+    weights = {"A": {"lgcn": 1.0}, "E": {"lgcn": 1.0, "ppr_l0.3": 0.3, "aspect_k3": 0.5},
+               "D'": {"lgcn": 1.0, "quality_k3": 0.5}}
+    users = P.demo_users(data, n=10)
+    recs = P.demo_recs(data, comps, weights, users, n=5, raw={"POP": E.popularity_scores(data)})
+    assert set(recs.model) == {"A", "E", "D'", "POP"}
+    met = P.metrics_long({"A": E.evaluate(comps["lgcn"], data)[1]}, n=20)
+    params = {"E": {"beta": 0.3, "gamma": 0.5, "lam": 0.3, "k": 3.0}}
+    errors = P.export_demo(tmp_path / "demo", data, sd, learn, recs, met, params, k=3)
+    assert errors == []
+    ex = P.explanation_sample(tmp_path / "x.csv", recs, sd, n=5)
+    assert len(ex) <= 5 and (tmp_path / "x.csv").exists()

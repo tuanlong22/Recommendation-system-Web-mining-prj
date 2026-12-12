@@ -1,0 +1,19 @@
+{
+  "created": "2026-12-11T15:17:20+00:00",
+  "lexicon_version": "v3",
+  "split_dir": "w18_all_end0331",
+  "cutoff_val_ms": 1674331381705,
+  "cutoff_test_ms": 1677474729229,
+  "stage_val": {
+    "n_reviews": 262332,
+    "n_review_aspect_rows": 546977,
+    "n_users_profile": 39415,
+    "n_items_profile": 64246
+  },
+  "stage_test": {
+    "n_reviews": 295124,
+    "n_review_aspect_rows": 629965,
+    "n_users_profile": 40293,
+    "n_items_profile": 68132
+  }
+}

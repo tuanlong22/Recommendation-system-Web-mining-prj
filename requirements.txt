@@ -1,0 +1,5 @@
+# Thư viện chạy demo (Streamlit Community Cloud và Docker cài từ file này)
+streamlit>=1.50,<2
+altair>=5,<6
+pandas>=2.1
+numpy>=1.26

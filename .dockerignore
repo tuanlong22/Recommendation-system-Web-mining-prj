@@ -1,0 +1,12 @@
+.git
+.github
+.venv
+data
+build
+runs
+notebooks
+tests
+scripts
+**/__pycache__
+*.md
+!artifacts/README.md

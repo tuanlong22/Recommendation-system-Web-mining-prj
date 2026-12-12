@@ -1,0 +1,28 @@
+[project]
+name = "aspectrec"
+version = "0.1.0"
+description = "Gợi ý sản phẩm theo khía cạnh cho sản phẩm thưa tương tác (BTL Web Mining)"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["aspectrec"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = ["data", "artifacts", "build", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Script phân tích dữ liệu chạy một lần: cho phép tên biến ngắn kiểu toán học
+"scripts/*" = ["E501", "E731", "E741", "F401", "B007", "B905"]
+"tests/*" = ["E702"]
+# Notebook Colab: import giữa ô, biến dùng trong lệnh "!" của IPython
+"notebooks/*" = ["E401", "E402", "E501", "I001", "B007"]

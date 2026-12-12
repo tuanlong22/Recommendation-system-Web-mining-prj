@@ -1,0 +1,520 @@
+"""Sinh notebooks/aspectrec_pipeline.ipynb từ mã nguồn này (sửa ở đây rồi chạy lại, đừng sửa notebook bằng tay)."""
+import json
+from pathlib import Path
+
+import pandas as pd
+
+
+def md(s): return {"cell_type": "markdown", "metadata": {}, "source": s.strip("\n").splitlines(keepends=True)}
+def code(s): return {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [],
+                     "source": s.strip("\n").splitlines(keepends=True)}
+
+cells = [
+md("""
+# AspectRec: chạy toàn bộ phần gợi ý trên Colab / Kaggle
+
+Notebook này làm hết phần còn lại của đề tài, theo đúng đề xuất:
+
+| Phần | Việc | Mục đề xuất |
+| --- | --- | --- |
+| 1 | Baseline Popularity, BPR-MF, LightGCN trên validation, chọn cấu hình tốt nhất | 7.1 |
+| 2 | PPR trên đồ thị dị thể; lưới 137 tổ hợp cho A, B, C, D, D′, E trên validation; chọn β, γ, λ, k | 6, 7.2, 7.3 |
+| 3 | Học lại trên train + val, chạy test **một lần**, bootstrap, xuất dữ liệu demo và 30 lời giải thích để chấm | 3.3, 8, 9 |
+
+**Bạn chỉ cần:**
+1. **Colab:** tải `aspectrec_colab.zip` lên Google Drive, vào thư mục `MyDrive/aspectrec/`.\n   **Kaggle:** *Create → New Dataset*, kéo file zip vào (Kaggle tự giải nén, không sao), *Create*. Trong notebook bấm *Add Input* ở cột phải và chọn Dataset đó.
+2. *Runtime → Change runtime type → **T4 GPU*** (Kaggle: *Settings → Accelerator → **GPU T4 x2***; Kaggle cũng không cần bật Internet).
+3. **Colab:** *Runtime → Run all*. Lần đầu Colab hỏi quyền truy cập Drive, bấm đồng ý. Kết quả ghi thẳng lên Drive nên không mất khi Colab ngắt.\n   **Kaggle: đừng bấm Run all.** Bấm **Save Version** (góc trên bên phải) → chọn **Save & Run All (Commit)** → **Save**. Kaggle chạy nền trên máy chủ, bạn tắt máy hay đóng trình duyệt cũng không sao (giới hạn 12 giờ, notebook cần khoảng 70 phút). Kết quả được lưu vĩnh viễn trong phiên bản đó.
+4. **Lấy kết quả.** Colab: file `ket_qua_gui_lai.zip` và `REPORT.md` trong `MyDrive/aspectrec/runs/`. Kaggle: mở lại notebook (trang xem, không phải trang sửa) → tab **Output** → tải `ket_qua_gui_lai.zip` và `REPORT.md` ở ngay đầu danh sách. Gửi lại cả hai file (REPORT.md chính là nội dung in ra ở ô cuối).
+
+**Nếu Colab ngắt kết nối:** bấm *Run all* lại. Những gì đã xong được lưu trên Drive và tự bỏ qua. (Trên Kaggle, phiên chạy nền không bị ngắt; nếu nó báo lỗi, mở tab *Logs* của phiên bản đó và gửi lại đoạn cuối.)
+**Nếu một ô báo lỗi:** copy thông báo lỗi gửi lại, đừng sửa code.
+"""),
+code("""
+# ===== Ô cấu hình: thường không cần sửa =====
+ZIP_NAME = "aspectrec_colab.zip"
+DRIVE_DIR = "/content/drive/MyDrive/aspectrec"   # Colab: thư mục chứa file zip; kết quả ghi vào DRIVE_DIR/runs
+N_DEMO_USERS = 300                               # số người dùng xuất cho demo
+"""),
+code("""
+# ===== Chuẩn bị: tìm gói dữ liệu, chép vào thư mục làm việc, kiểm tra GPU =====
+import glob, gzip, json, os, shutil, subprocess, sys, time, zipfile
+T_START = time.time()
+KAGGLE_IN, KAGGLE_OUT = "/kaggle/input", "/kaggle/working"
+ON_KAGGLE = os.path.exists(KAGGLE_OUT)
+NEED = ["code/aspectrec/pipeline.py", "code/scripts/11_train_cf.py",
+        "data/interactions_train.csv.gz", "data/interactions_val.csv.gz", "data/interactions_test.csv.gz",
+        "data/stage_val/user_aspect.csv.gz", "data/stage_val/item_aspect.csv.gz",
+        "data/stage_test/user_aspect.csv.gz", "data/stage_test/item_aspect.csv.gz",
+        "data/stage_test/review_aspects.csv.gz"]
+
+def show_tree(root, depth=4):
+    for d, dirs, files in os.walk(root):
+        level = d[len(root):].count(os.sep)
+        if level >= depth:
+            dirs[:] = []
+            continue
+        print("  " * level + (os.path.basename(d) or d) + "/  " + ", ".join(sorted(files)[:6]))
+
+if ON_KAGGLE:
+    # Kaggle thường tự giải nén file zip khi tạo Dataset: nhận cả file zip lẫn thư mục đã giải nén
+    RUNS, WORK = f"{KAGGLE_OUT}/runs", "/tmp/aspectrec"  # chỉ runs/ nằm trong Output được Kaggle lưu lại
+    zips = glob.glob(f"{KAGGLE_IN}/**/{ZIP_NAME}", recursive=True)
+    dirs = [os.path.dirname(m) for m in glob.glob(f"{KAGGLE_IN}/**/manifest.json", recursive=True)
+            if os.path.isdir(os.path.join(os.path.dirname(m), "code"))]
+    if not zips and not dirs:
+        print(f"Nội dung {KAGGLE_IN}:")
+        show_tree(KAGGLE_IN)
+        raise FileNotFoundError("Không thấy gói dữ liệu. Bấm 'Add Input' (cột phải) và thêm Dataset chứa "
+                                f"{ZIP_NAME}, rồi chạy lại. Nếu đã thêm mà vẫn lỗi, gửi lại phần in ở trên.")
+    SRC = zips[0] if zips else dirs[0]
+else:
+    from google.colab import drive
+    drive.mount("/content/drive")
+    RUNS, WORK, SRC = f"{DRIVE_DIR}/runs", "/content/aspectrec", f"{DRIVE_DIR}/{ZIP_NAME}"
+    assert os.path.exists(SRC), f"Không thấy {SRC}: tải file zip lên đúng chỗ rồi chạy lại"
+print("Gói dữ liệu đọc từ:", SRC)
+
+if SRC.endswith(".zip"):
+    with zipfile.ZipFile(SRC) as z:
+        manifest = json.loads(z.read("manifest.json"))
+else:
+    manifest = json.load(open(f"{SRC}/manifest.json", encoding="utf-8"))
+READY = f"{WORK}/.ready.json"
+if not os.path.exists(READY) or json.load(open(READY, encoding="utf-8")) != manifest:
+    shutil.rmtree(WORK, ignore_errors=True)
+    if SRC.endswith(".zip"):
+        with zipfile.ZipFile(SRC) as z:
+            z.extractall(WORK)
+    else:
+        shutil.copytree(SRC, WORK)
+    # Nếu Kaggle đã giải nén cả file .csv.gz thành .csv thì nén lại, để mã nguồn đọc đúng tên file
+    for f in glob.glob(f"{WORK}/data/**/*.csv", recursive=True):
+        if not os.path.exists(f + ".gz"):
+            with open(f, "rb") as src_f, gzip.open(f + ".gz", "wb", compresslevel=1) as dst_f:
+                shutil.copyfileobj(src_f, dst_f)
+    missing = [x for x in NEED if not os.path.exists(f"{WORK}/{x}")]
+    if missing:
+        show_tree(WORK)
+        raise FileNotFoundError(f"Gói dữ liệu thiếu {missing}: gửi lại phần in ở trên")
+    json.dump(manifest, open(READY, "w", encoding="utf-8"))
+CODE, DATA = f"{WORK}/code", f"{WORK}/data"
+os.makedirs(RUNS, exist_ok=True)
+os.chdir(CODE)
+sys.path.insert(0, CODE)
+prev = f"{RUNS}/manifest.json"
+if os.path.exists(prev) and json.load(open(prev, encoding="utf-8"))["created"] != manifest["created"]:
+    print("CHÚ Ý: thư mục runs/ chứa kết quả của một gói zip KHÁC. Nếu dữ liệu đã đổi, xóa runs/ rồi chạy lại.")
+json.dump(manifest, open(prev, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+def sh(cmd):
+    # Chạy lệnh, in kết quả trực tiếp, dừng notebook nếu lỗi
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    p = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         encoding="utf-8", errors="replace", env=env)
+    for line in p.stdout:
+        print(line, end="")
+    if p.wait() != 0:
+        raise RuntimeError(f"Lệnh lỗi (mã {p.returncode}): {cmd}")
+
+import torch
+GPU = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+if GPU:
+    try:
+        torch.ones(8, device="cuda").sum().item()
+    except Exception as e:
+        raise RuntimeError(f"GPU {GPU} không chạy được với torch {torch.__version__} ({e}). "
+                           "Trên Kaggle chọn Accelerator 'GPU T4 x2' rồi chạy lại.") from e
+print("Gói dữ liệu:", manifest["created"], "| luật", manifest["lexicon_version"])
+print("torch", torch.__version__, "| GPU:", GPU or "KHÔNG CÓ (sẽ rất chậm: đổi runtime sang GPU)")
+print("Kết quả lưu ở:", RUNS)
+"""),
+md("""
+### Kiểm tra nhanh mã nguồn trên máy này
+
+Chạy các test của phần mô hình, đồ thị và pipeline (khoảng 1 phút). Nếu ô này lỗi, gửi lại thông báo lỗi.
+"""),
+code("""
+import importlib.util
+if importlib.util.find_spec("pytest") is None:  # Colab và Kaggle thường có sẵn
+    subprocess.run("pip -q install pytest", shell=True)
+    importlib.invalidate_caches()
+if importlib.util.find_spec("pytest") is None:
+    print("Không cài được pytest (Kaggle chưa bật Internet?): bỏ qua bước kiểm tra nhanh, chạy tiếp.")
+else:
+    sh("python -m pytest -q -p no:cacheprovider tests/test_cf_torch.py tests/test_graph.py tests/test_cf_eval.py tests/test_pipeline.py")
+"""),
+md("""
+## Phần 1. Baseline trên validation (mục 7.1)
+
+Popularity phải ra đúng NDCG@10 = 0.0040 (đã đo trên máy). Sau đó chạy 4 cấu hình BPR-MF và 4 cấu hình LightGCN; mỗi cấu hình dừng sớm theo NDCG@10 trên validation.
+"""),
+code("""
+import pandas as pd
+pd.set_option("display.width", 200)
+
+def run11(name, args, stage="val"):
+    out = f"{RUNS}/{name}"
+    if os.path.exists(f"{out}/summary.csv"):
+        print("Đã có, bỏ qua:", name)
+        return out
+    print("=" * 25, name, "=" * 25)
+    sh(f'python scripts/11_train_cf.py "{DATA}" --stage {stage} {args} --out "{out}"')
+    return out
+
+pop = run11("pop_val", "--model pop")
+v = pd.read_csv(f"{pop}/summary.csv").set_index("group").loc["all", "ndcg@10"]
+assert abs(v - 0.0040) < 5e-4, f"Popularity NDCG@10 = {v:.4f}, khác 0.0040: dữ liệu không đúng bản đã chia"
+print(f"Popularity khớp: NDCG@10 = {v:.4f}")
+"""),
+code("""
+GRID = [
+    ("bpr_lr1e-3_reg1e-4", "--model bpr --lr 1e-3 --reg 1e-4"),
+    ("bpr_lr1e-3_reg1e-5", "--model bpr --lr 1e-3 --reg 1e-5"),
+    ("bpr_lr5e-3_reg1e-4", "--model bpr --lr 5e-3 --reg 1e-4"),
+    ("bpr_lr5e-3_reg1e-5", "--model bpr --lr 5e-3 --reg 1e-5"),
+    ("lgcn2_lr1e-3_reg1e-4", "--model lightgcn --layers 2 --lr 1e-3 --reg 1e-4"),
+    ("lgcn3_lr1e-3_reg1e-4", "--model lightgcn --layers 3 --lr 1e-3 --reg 1e-4"),
+    ("lgcn2_lr1e-3_reg1e-5", "--model lightgcn --layers 2 --lr 1e-3 --reg 1e-5"),
+    ("lgcn3_lr1e-3_reg1e-5", "--model lightgcn --layers 3 --lr 1e-3 --reg 1e-5"),
+]
+T1 = time.time()
+for name, args in GRID:
+    run11(f"{name}_val", args)
+print(f"Phần 1 xong sau {(time.time() - T1) / 60:.0f} phút")
+"""),
+code("""
+def run_rows(pattern):
+    rows = []
+    for f in sorted(glob.glob(f"{RUNS}/{pattern}/run.json")):
+        r = json.load(open(f, encoding="utf-8"))
+        s = {d["group"]: d for d in r["summary"]}
+        rows.append({"run": os.path.basename(os.path.dirname(f)), "model": r["model"],
+                     "best_epoch": r.get("best_epoch"), "ndcg@10": s["all"]["ndcg@10"],
+                     "recall@20": s["all"]["recall@20"], "recall@100": s["all"]["recall@100"],
+                     "ndcg@10 thưa": s["sparse"]["ndcg@10"], "recall@100 thưa": s["sparse"]["recall@100"],
+                     "rank tv thưa": s["sparse"]["median_best_rank"], "hits@10 thưa": s["sparse"]["hits@10"],
+                     "ndcg@10 dày": s["dense"]["ndcg@10"], "phút": round(r["seconds"] / 60, 1),
+                     "config": r.get("config")})
+    return pd.DataFrame(rows)
+
+base = run_rows("*_val")
+base.drop(columns="config").to_csv(f"{RUNS}/baseline_val.csv", index=False)
+display(base.drop(columns="config").round(4))
+chosen = {}
+for m in ("bpr", "lightgcn"):
+    r = base[base.model == m].sort_values("ndcg@10", ascending=False).iloc[0]
+    chosen[m] = {"run": r["run"], "best_epoch": int(r["best_epoch"]), "config": r["config"]}
+json.dump(chosen, open(f"{RUNS}/chosen_baselines.json", "w"), indent=2)
+print("Chọn:", {m: (c["run"], c["best_epoch"]) for m, c in chosen.items()})
+"""),
+md("""
+## Phần 2. PPR và gộp điểm trên validation (mục 6, 7.2, 7.3)
+
+Dựng 4 đồ thị (λ = 0; 0.1; 0.3; 0.5), tính PPR theo lô, rồi chấm 137 tổ hợp: A, B (β), C (β, λ), D và D′ (γ, k), E (β, γ, λ, k) và từng thành phần đứng riêng. Mỗi cấu hình lấy tổ hợp có NDCG@10 toàn bộ cao nhất; tổ hợp tốt nhất theo nhóm thưa cũng được ghi lại.
+"""),
+code("""
+import numpy as np
+from aspectrec import cfdata, stageio
+from aspectrec import evaluate as E
+from aspectrec import pipeline as P
+
+T2 = time.time()
+data_val = cfdata.load(DATA, "val")
+asp_val = stageio.load(f"{DATA}/stage_val", data_val)
+emb_val = P.load_embeddings(f"{RUNS}/{chosen['lightgcn']['run']}", data_val)
+comps_val = P.components(data_val, emb_val, asp_val)
+print("PPR chạy bằng:", comps_val["ppr_l0"].backend)
+table = P.combo_table()
+f_res = f"{RUNS}/fusion_val_all.csv"
+if os.path.exists(f_res):
+    res_val = pd.read_csv(f_res)
+    print("Đã có, bỏ qua lưới:", f_res)
+else:
+    res_val, _ = P.run_grid(data_val, comps_val, table, log=print)
+    res_val.to_csv(f_res, index=False)
+best_all, best_sparse = P.select(res_val, "ndcg@10 all"), P.select(res_val, "ndcg@10 sparse")
+params = P.params_of(best_all)
+params_test = {c: params[c] for c in P.CONFIGS}
+params_test["E@sparse"] = P.params_of(best_sparse)["E"]
+json.dump({"best_all": params, "best_sparse": P.params_of(best_sparse)}, open(f"{RUNS}/params_val.json", "w"), indent=2)
+COLS = ["combo", "ndcg@10 all", "recall@20 all", "ndcg@10 sparse", "recall@100 sparse", "median_best_rank sparse",
+        "hits@10 sparse", "ndcg@10 dense"]
+print("Tốt nhất theo NDCG@10 toàn bộ:")
+display(best_all[COLS].round(4))
+print("Tốt nhất theo NDCG@10 nhóm thưa:")
+display(best_sparse[COLS].round(4))
+
+rng = np.random.default_rng(0)
+us = rng.choice(data_val.eval_users, size=min(2000, len(data_val.eval_users)), replace=False)
+popf = E.popularity_scores(data_val)
+overlap = {"LightGCN": P.topk_overlap(comps_val["lgcn"], popf, data_val, us)}
+for lam in sorted({0.0, params["C"]["lam"], params["E"]["lam"]}):
+    overlap[f"PPR λ={lam:g}"] = P.topk_overlap(comps_val[P.ppr_key(lam)], popf, data_val, us)
+json.dump(overlap, open(f"{RUNS}/overlap_pop_top20.json", "w"), indent=2, ensure_ascii=False)
+print("Trùng top-20 với Popularity (mục 6.2):", {k: round(v, 3) for k, v in overlap.items()})
+print(f"Phần 2 xong sau {(time.time() - T2) / 60:.0f} phút")
+"""),
+md("""
+## Phần 3. Test (chỉ một lần), bootstrap, xuất demo (mục 3.3, 8, 9)
+
+Học lại LightGCN và BPR-MF trên train + val với số epoch đã chọn, dựng lại đồ thị và hồ sơ trên train + val, rồi chấm mọi cấu hình bằng đúng tham số đã chọn ở Phần 2. **Không chỉnh tham số theo kết quả test.**
+"""),
+code("""
+T3 = time.time()
+def cli(c, epochs):
+    return (f"--model {c['model']} --dim {c['dim']} --layers {c['layers']} --lr {c['lr']} --reg {c['reg']} "
+            f"--batch {c['batch']} --seed {c['seed']} --epochs {epochs} --no-early-stop")
+
+lg_te = run11("lightgcn_test", cli(chosen["lightgcn"]["config"], chosen["lightgcn"]["best_epoch"]), stage="test")
+bpr_te = run11("bpr_test", cli(chosen["bpr"]["config"], chosen["bpr"]["best_epoch"]), stage="test")
+pop_te = run11("pop_test", "--model pop", stage="test")
+
+data_te = cfdata.load(DATA, "test")
+asp_te = stageio.load(f"{DATA}/stage_test", data_te)
+lams = sorted({0.0} | {p["lam"] for p in params_test.values() if p.get("lam") is not None})
+ks = sorted({p["k"] for p in params_test.values() if p.get("k") is not None})
+comps_te = P.components(data_te, P.load_embeddings(lg_te, data_te), asp_te, lams=tuple(lams), ks=tuple(ks))
+tab_te = P.table_from_params(params_test)
+res_te, pu_te = P.run_grid(data_te, comps_te, tab_te, log=print)
+pd.concat([d.assign(combo=c) for c, d in pu_te.items()]).to_csv(f"{RUNS}/per_user_test.csv.gz", index=False)
+pu_pop = pd.read_csv(f"{pop_te}/per_user.csv.gz")
+pu_bpr = pd.read_csv(f"{bpr_te}/per_user.csv.gz")
+ref = []
+for name, d in (("POP", pop_te), ("BPR", bpr_te)):
+    s = pd.read_csv(f"{d}/summary.csv")
+    ref.append({"combo": name, "config": name, **P._wide(s)})
+table2 = pd.concat([pd.DataFrame(ref), res_te], ignore_index=True)
+table2.to_csv(f"{RUNS}/bang2_test.csv", index=False)
+per_model = {**{c: pu_te[c] for c in tab_te.combo}, "POP": pu_pop, "BPR": pu_bpr}
+boot = P.bootstrap(per_model)
+boot.to_csv(f"{RUNS}/bootstrap_test.csv", index=False)
+display(table2[["combo"] + COLS[1:]].round(4))
+display(boot.round(4))
+print(f"Phần 3 (test) xong sau {(time.time() - T3) / 60:.0f} phút")
+"""),
+code("""
+# Xuất dữ liệu cho demo Streamlit + 30 lời giải thích để chấm (mục 8.4, 9)
+users_demo = P.demo_users(data_te, N_DEMO_USERS)
+Ub, Ib = P.load_embeddings(bpr_te, data_te)
+raw = {"POP": E.popularity_scores(data_te), "BPR": lambda ub: Ub[ub] @ Ib.T}
+weights = {c: w for c, w in zip(tab_te.combo, tab_te.weights, strict=True) if c in P.CONFIGS}
+recs = P.demo_recs(data_te, comps_te, weights, users_demo, raw=raw)
+met = P.metrics_long({**{c: pu_te[c] for c in P.CONFIGS}, "POP": pu_pop, "BPR": pu_bpr})
+learn_te = pd.concat([cfdata.read_split(DATA, "train"), cfdata.read_split(DATA, "val")], ignore_index=True)
+errs = P.export_demo(f"{RUNS}/demo", data_te, f"{DATA}/stage_test", learn_te, recs, met, params_test,
+                     k=params_test["E"]["k"])
+print("Demo hợp lệ theo schema" if not errs else f"LỖI schema demo: {errs}")
+ex = P.explanation_sample(f"{RUNS}/cham_loi_giai_thich.csv", recs, f"{DATA}/stage_test")
+print(f"Đã lấy {len(ex)} lời giải thích để chấm: {RUNS}/cham_loi_giai_thich.csv")
+display(ex[["khia_canh", "loi_giai_thich"]].head(5))
+"""),
+md("""
+## Kết quả để gửi lại
+
+Ô dưới in toàn bộ kết quả và đóng gói `ket_qua_gui_lai.zip` (không gồm embedding). Copy hết phần in ra gửi lại, kèm file zip.
+"""),
+code("""
+def block(title, df):
+    return f"\\n### {title}\\n" + df.to_string(index=False) + "\\n"
+
+R = [f"# AspectRec — báo cáo chạy {time.strftime('%Y-%m-%d %H:%M')}",
+     f"Gói dữ liệu {manifest['created']} · luật {manifest['lexicon_version']} · GPU {GPU} · "
+     f"PPR {comps_te['ppr_l0'].backend} · tổng {(time.time() - T_START) / 60:.0f} phút"]
+R.append(block("Phần 1: baseline trên validation", base.drop(columns="config").round(4)))
+R.append("Chọn: " + json.dumps({m: (c["run"], c["best_epoch"]) for m, c in chosen.items()}))
+R.append(block("Phần 2: tốt nhất theo NDCG@10 toàn bộ (validation)", best_all.reset_index()[["config"] + COLS].round(4)))
+R.append(block("Phần 2: tốt nhất theo NDCG@10 nhóm thưa (validation)", best_sparse.reset_index()[["config"] + COLS].round(4)))
+R.append("Trùng top-20 với Popularity: " + json.dumps({k: round(v, 3) for k, v in overlap.items()}, ensure_ascii=False))
+R.append(block("Phần 3: Bảng 2 trên TEST", table2[["combo"] + COLS[1:]].round(4)))
+R.append(block("Phần 3: bootstrap trên TEST (1.000 lần, theo người dùng)", boot.round(4)))
+R.append(f"Demo: {'hợp lệ' if not errs else errs} · {recs.user_id.nunique()} người dùng · {len(ex)} lời giải thích để chấm")
+report = "\\n".join(R)
+open(f"{RUNS}/REPORT.md", "w", encoding="utf-8").write(report)
+
+out_zip = f"{RUNS}/ket_qua_gui_lai.zip"
+with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in glob.glob(f"{RUNS}/**/*", recursive=True):
+        if os.path.isfile(f) and not f.endswith((".npy", ".zip")) and "users.txt" not in f and "items.txt" not in f:
+            z.write(f, os.path.relpath(f, RUNS))
+print(report)
+print(f"\\nĐã đóng gói: {out_zip} ({os.path.getsize(out_zip) / 1e6:.1f} MB)")
+
+# Đưa file kết quả ra chỗ dễ lấy
+if ON_KAGGLE:
+    shutil.copy(out_zip, f"{KAGGLE_OUT}/ket_qua_gui_lai.zip")
+    shutil.copy(f"{RUNS}/REPORT.md", f"{KAGGLE_OUT}/REPORT.md")
+    from IPython.display import FileLink, display as show
+    os.chdir(KAGGLE_OUT)  # link tải tính theo thư mục của notebook
+    print("Kaggle: file nằm ở tab Output (ket_qua_gui_lai.zip, REPORT.md). Nếu đang mở notebook, bấm link sau để tải:")
+    show(FileLink("ket_qua_gui_lai.zip"))
+else:
+    print("Colab: file đã nằm trên Google Drive, thư mục aspectrec/runs/. Trình duyệt cũng sẽ tự tải một bản.")
+    try:
+        from google.colab import files as colab_files
+        colab_files.download(out_zip)
+    except Exception as e:  # tab đã đóng hoặc trình duyệt chặn tải: file vẫn còn trên Drive
+        print("Không tự tải được (", e, "): lấy file trên Drive.")
+"""),
+]
+nb = {"cells": cells, "metadata": {"accelerator": "GPU", "colab": {"provenance": [], "gpuType": "T4"},
+      "kernelspec": {"display_name": "Python 3", "name": "python3"}, "language_info": {"name": "python"}},
+      "nbformat": 4, "nbformat_minor": 0}
+Path("notebooks/aspectrec_pipeline.ipynb").write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
+print("ok", len(cells))
+
+# ======================================================================================
+# Notebook bổ sung: bootstrap cho các cấu hình đã chọn trên validation nhưng chưa kiểm định
+# ======================================================================================
+RESULTS = Path("results/kaggle_2026-12-12")
+_b2 = pd.read_csv(RESULTS / "bang2_test.csv").set_index("combo")
+_chk = ["ndcg@10 all", "recall@100 all", "ndcg@10 sparse", "recall@100 sparse", "hits@10 sparse"]
+EMBED = {
+    "manifest_created": json.load(open(RESULTS / "manifest.json", encoding="utf-8"))["created"],
+    "params_val": json.load(open(RESULTS / "params_val.json", encoding="utf-8")),
+    "lightgcn": json.load(open(RESULTS / "chosen_baselines.json", encoding="utf-8"))["lightgcn"],
+    "bang2": {c: {m: float(_b2.loc[c, m]) for m in _chk} for c in ("A", "B", "E", "E@sparse")},
+}
+EMBED_SRC = json.dumps(EMBED, ensure_ascii=False, indent=1)
+
+sup = [
+md("""
+# AspectRec: phân tích bổ sung trên test (khoảng 10–15 phút GPU)
+
+Notebook này **không chọn lại tham số**. Tham số đã chọn trên validation và Bảng 2 của lần chạy chính (12/12/2026) được nhúng sẵn trong notebook. Embedding LightGCN lấy từ Output của lần chạy chính nếu có; nếu không thấy, notebook tự học lại LightGCN trên train + val với đúng cấu hình đã chọn (thêm khoảng 7 phút). Sau đó:
+
+1. Kiểm tra lại: A, B, E phải ra đúng số của Bảng 2 lần chạy chính.
+2. Chấm thêm trên test ba cấu hình đã chọn trên validation nhưng chưa có bootstrap: **E chọn theo nhóm thưa**, **B chọn theo nhóm thưa** và **PPR đứng riêng**.
+3. Bootstrap các cặp: E@sparse − A, B@sparse − A, E@sparse − B@sparse (khía cạnh có giúp gì khi β lớn không), PPR − A, E − B, B@sparse − B.
+4. Đo mức trùng top-20 giữa LightGCN, PPR và Popularity trên người dùng test (giả thuyết H2).
+
+Vì các cặp này được thêm sau khi đã xem kết quả test, báo cáo phải ghi đây là **phân tích bổ sung**.
+
+**Cách chạy trên Kaggle:**
+1. *File → Import Notebook*, chọn file này.
+2. Cột phải, *Add Input*: chỉ cần **Dataset** như lần trước. Gắn thêm Output của notebook chính thì đỡ được 7 phút học lại, nhưng không bắt buộc.
+3. *Settings → Accelerator → GPU T4 x2*.
+4. *Save Version → Save & Run All (Commit) → Save*. Chạy xong mở tab *Output*, tải `bo_sung_gui_lai.zip` và `REPORT_BO_SUNG.md`.
+
+**Trên Colab:** để nguyên thư mục `MyDrive/aspectrec/runs/` của lần chạy chính, mở notebook này và *Run all*.
+"""),
+cells[1],  # ô cấu hình
+cells[2],  # ô chuẩn bị: dùng chung với notebook chính
+code("""
+# ===== Kết quả lần chạy chính (nhúng sẵn) và embedding LightGCN trên train + val =====
+import numpy as np
+import pandas as pd
+from aspectrec import cfdata, stageio
+from aspectrec import evaluate as E
+from aspectrec import pipeline as P
+pd.set_option("display.width", 200)
+
+MAIN = json.loads(r'''""" + EMBED_SRC + """''')
+assert MAIN["manifest_created"] == manifest["created"], (
+    "Dataset khác với gói dữ liệu của lần chạy chính: dùng đúng Dataset aspectrec_colab cũ")
+OUT = f"{RUNS}/bo_sung"
+os.makedirs(OUT, exist_ok=True)
+
+def emb_ok(d):
+    return all(os.path.exists(f"{d}/{x}") for x in ("emb_user.npy", "emb_item.npy", "users.txt", "items.txt"))
+
+cands = [os.path.dirname(h) for h in glob.glob(f"{KAGGLE_IN}/**/lightgcn_test/emb_user.npy", recursive=True)] \\
+    if ON_KAGGLE else [f"{RUNS}/lightgcn_test"]
+cands.append(f"{RUNS}/lightgcn_test_bo_sung")  # bản học lại ở lần chạy trước của notebook này
+EMB = next((d for d in cands if emb_ok(d)), None)
+if EMB is None:
+    if ON_KAGGLE:
+        print("Không thấy embedding của lần chạy chính trong Input. Nội dung (rút gọn):")
+        show_tree(KAGGLE_IN, 6)
+    c, ep = MAIN["lightgcn"]["config"], MAIN["lightgcn"]["best_epoch"]
+    print(f"Học lại LightGCN trên train + val: {c['layers']} lớp, lr {c['lr']}, reg {c['reg']}, {ep} epoch")
+    EMB = f"{RUNS}/lightgcn_test_bo_sung"
+    sh(f'python scripts/11_train_cf.py "{DATA}" --stage test --model {c["model"]} --dim {c["dim"]} '
+       f'--layers {c["layers"]} --lr {c["lr"]} --reg {c["reg"]} --batch {c["batch"]} --seed {c["seed"]} '
+       f'--epochs {ep} --no-early-stop --out "{EMB}"')
+print("Embedding LightGCN:", EMB)
+"""),
+code("""
+# ===== Chấm trên test với tham số đã chọn trên validation =====
+T0 = time.time()
+ba, bs = MAIN["params_val"]["best_all"], MAIN["params_val"]["best_sparse"]
+params = {"A": ba["A"], "B": ba["B"], "E": ba["E"], "B@sparse": bs["B"], "E@sparse": bs["E"], "PPR": ba["PPR"]}
+print({k: v["combo"] for k, v in params.items()})
+
+data_te = cfdata.load(DATA, "test")
+asp_te = stageio.load(f"{DATA}/stage_test", data_te)
+lams = sorted({0.0} | {p["lam"] for p in params.values() if p.get("lam") is not None})
+ks = sorted({p["k"] for p in params.values() if p.get("k") is not None})
+comps = P.components(data_te, P.load_embeddings(EMB, data_te), asp_te,
+                     lams=tuple(lams), ks=tuple(ks))
+tab = P.table_from_params(params)
+res, pu = P.run_grid(data_te, comps, tab, log=print)
+res.to_csv(f"{OUT}/bang_bo_sung_test.csv", index=False)
+pd.concat([d.assign(combo=c) for c, d in pu.items()]).to_csv(f"{OUT}/per_user_test_bo_sung.csv.gz", index=False)
+
+# Kiểm tra lại với Bảng 2 của lần chạy chính
+cur = res.set_index("combo")
+repro = {c: max(abs(float(cur.loc[c, m]) - v) for m, v in MAIN["bang2"][c].items()) for c in MAIN["bang2"]}
+print("Độ lệch lớn nhất so với Bảng 2 của lần chạy chính:", repro)
+if max(repro.values()) > 1e-3:
+    print("CHÚ Ý: lệch đáng kể so với lần chạy chính (thường do embedding học lại khác). Vẫn chạy tiếp; gửi lại kèm dòng này.")
+COLS = ["combo", "ndcg@10 all", "recall@20 all", "recall@100 all", "ndcg@10 sparse", "recall@20 sparse",
+        "recall@100 sparse", "hits@10 sparse", "median_best_rank sparse", "ndcg@10 dense", "recall@100 dense"]
+display(res[COLS].round(4))
+"""),
+code("""
+# ===== Bootstrap các cặp bổ sung =====
+pairs = [("E@sparse", "A"), ("B@sparse", "A"), ("E@sparse", "B@sparse"), ("PPR", "A"), ("E", "B"), ("B@sparse", "B")]
+boot = P.bootstrap(pu, pairs=pairs, metric_names=("ndcg@10", "recall@20", "recall@100"))
+boot.to_csv(f"{OUT}/bootstrap_bo_sung.csv", index=False)
+display(boot.round(5))
+"""),
+code("""
+# ===== Mức trùng top-20 trên người dùng test (H2) =====
+rng = np.random.default_rng(0)
+us = rng.choice(data_te.eval_users, size=min(2000, len(data_te.eval_users)), replace=False)
+lam_e = params["E"]["lam"]
+fns = {"LightGCN": comps["lgcn"], "PPR λ=0": comps[P.ppr_key(0.0)],
+       f"PPR λ={lam_e:g}": comps[P.ppr_key(lam_e)], "Popularity": E.popularity_scores(data_te)}
+names = list(fns)
+ov = pd.DataFrame(1.0, index=names, columns=names)
+for i, a in enumerate(names):
+    for b in names[i + 1:]:
+        ov.loc[a, b] = ov.loc[b, a] = P.topk_overlap(fns[a], fns[b], data_te, us)
+ov.to_csv(f"{OUT}/trung_top20_test.csv")
+display(ov.round(3))
+print(f"Xong sau {(time.time() - T0) / 60:.0f} phút")
+"""),
+code("""
+R = [f"# AspectRec — phân tích bổ sung {time.strftime('%Y-%m-%d %H:%M')}",
+     f"Gói dữ liệu {manifest['created']} · GPU {GPU} · PPR {comps['ppr_l0'].backend} · "
+     f"tổng {(time.time() - T_START) / 60:.0f} phút",
+     "Tham số (chọn trên validation): " + json.dumps({k: v["combo"] for k, v in params.items()}),
+     "Độ lệch so với lần chạy chính: " + json.dumps(repro),
+     "\\n### Bảng test\\n" + res[COLS].round(4).to_string(index=False),
+     "\\n### Bootstrap (1.000 lần, theo người dùng)\\n" + boot.round(5).to_string(index=False),
+     "\\n### Trùng top-20 (2.000 người dùng test)\\n" + ov.round(3).to_string()]
+report = "\\n".join(R)
+open(f"{OUT}/REPORT_BO_SUNG.md", "w", encoding="utf-8").write(report)
+out_zip = f"{RUNS}/bo_sung_gui_lai.zip"
+with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in glob.glob(f"{OUT}/*"):
+        z.write(f, os.path.basename(f))
+print(report)
+if ON_KAGGLE:
+    shutil.copy(out_zip, f"{KAGGLE_OUT}/bo_sung_gui_lai.zip")
+    shutil.copy(f"{OUT}/REPORT_BO_SUNG.md", f"{KAGGLE_OUT}/REPORT_BO_SUNG.md")
+    from IPython.display import FileLink, display as show
+    os.chdir(KAGGLE_OUT)  # link tải tính theo thư mục của notebook
+    show(FileLink("bo_sung_gui_lai.zip"))
+else:
+    try:
+        from google.colab import files as colab_files
+        colab_files.download(out_zip)
+    except Exception as e:
+        print("Không tự tải được (", e, "): lấy file trên Drive, thư mục aspectrec/runs/.")
+"""),
+]
+nb2 = {**nb, "cells": sup}
+Path("notebooks/aspectrec_bo_sung.ipynb").write_text(json.dumps(nb2, ensure_ascii=False, indent=1), encoding="utf-8")
+print("ok bổ sung", len(sup))

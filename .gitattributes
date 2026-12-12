@@ -1,0 +1,21 @@
+# Chuẩn hóa xuống dòng: repo lưu LF, Windows tự đổi khi checkout
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# File nhị phân: không gộp, không đổi xuống dòng
+*.png binary
+*.jpg binary
+*.xlsx binary
+*.docx binary
+*.pptx binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.npy binary
+*.pkl binary
+
+# Không tính vào thống kê ngôn ngữ của GitHub
+notebooks/*.ipynb linguist-generated
+artifacts/** linguist-generated
+results/** linguist-generated

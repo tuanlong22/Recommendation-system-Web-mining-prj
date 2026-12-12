@@ -1,0 +1,122 @@
+# 5. Đánh giá
+
+> Bản nháp phần Đánh giá của báo cáo, viết ngày 12/12/2026 từ lần chạy Kaggle cùng ngày (`results/kaggle_2026-12-12/`). Kết quả chấm lời giải thích (mục 5.6) do hai người trong nhóm chấm cùng ngày. Phân tích bổ sung (mục 5.5) lấy từ lần chạy Kaggle thứ hai cùng ngày (`results/kaggle_2026-12-12/bo_sung/`).
+
+## 5.1. Thiết lập
+
+**Dữ liệu.** Amazon Reviews 2023, danh mục Cell Phones & Accessories, chia theo thời gian (mục 1.3): train đến 21/1/2023, validation đến 27/2/2023, test đến 31/3/2023. Test có 11.650 người dùng được chấm. 4.718 người trong số đó mua ít nhất một sản phẩm thưa (1–5 tương tác trong dữ liệu học), tổng cộng 6.590 lượt. 7.388 người mua sản phẩm dày, tổng cộng 13.003 lượt.
+
+**Cách chấm.** Mỗi mô hình xếp hạng toàn bộ 83.021 sản phẩm có trong train + val, bỏ những sản phẩm người dùng đã tương tác. Chỉ số chính là NDCG@10 và Recall@20. Với nhóm thưa, rất ít sản phẩm lọt được vào top-10, nên báo cáo thêm Recall@100, thứ hạng trung vị của sản phẩm đúng và số lượt trúng tuyệt đối. Kiểm định bằng bootstrap theo người dùng, 1.000 lần, khoảng tin cậy 95%.
+
+**Chọn tham số.** BPR-MF và LightGCN được chọn trong 4 cấu hình mỗi loại, dừng sớm theo NDCG@10 validation. Kết quả chọn là LightGCN 3 lớp, lr 10⁻³, reg 10⁻⁴, 50 epoch, và BPR-MF lr 10⁻³, reg 10⁻⁵, 115 epoch. Trọng số gộp β, γ, λ, k của mỗi cấu hình A–E được chọn trên lưới 137 tổ hợp theo NDCG@10 toàn bộ của validation. Sau đó LightGCN và BPR-MF được học lại trên train + val với đúng số epoch đã chọn, hồ sơ khía cạnh và đồ thị được dựng lại trên train + val, rồi chấm test **một lần**.
+
+**Tái lập.** Toàn bộ pipeline chạy trên GPU T4 của Kaggle trong 68 phút. Hai lần chạy độc lập cho ra cùng từng con số.
+
+## 5.2. Kết quả chính
+
+**Bảng 2. Kết quả trên tập test (NDCG@10 / Recall@20 / Recall@100)**
+
+| Mô hình | Toàn bộ | Thưa (1–5) | Dày (> 5) | Trúng top-10, thưa | Thứ hạng trung vị, thưa |
+| --- | --- | --- | --- | --- | --- |
+| Popularity | 0,0034 / 0,0086 / 0,0331 | 0,0000 / 0,0000 / 0,0000 | 0,0063 / 0,0177 / 0,0686 | 0 | 22.594 |
+| BPR-MF | 0,0018 / 0,0047 / 0,0149 | 0,0000 / 0,0002 / 0,0007 | 0,0034 / 0,0096 / 0,0326 | 0 | 25.140 |
+| A — LightGCN | 0,0086 / 0,0198 / 0,0535 | 0,0001 / 0,0008 / 0,0017 | 0,0170 / 0,0418 / 0,1129 | 1 | 9.752 |
+| B — + PPR (λ = 0) | **0,0090** / 0,0205 / 0,0547 | 0,0002 / 0,0008 / 0,0025 | 0,0178 / 0,0433 / 0,1153 | 3 | 9.733 |
+| C — + PPR có nút khía cạnh | 0,0089 / 0,0203 / 0,0545 | 0,0001 / 0,0006 / 0,0024 | 0,0176 / 0,0429 / 0,1147 | 2 | 9.748 |
+| D — + S_Aspect | 0,0088 / 0,0194 / 0,0541 | 0,0001 / 0,0004 / 0,0019 | 0,0172 / 0,0418 / 0,1142 | 1 | 9.779 |
+| D′ — + Q(i) | 0,0087 / 0,0197 / 0,0531 | 0,0001 / 0,0004 / 0,0017 | 0,0172 / 0,0418 / 0,1126 | 1 | 9.895 |
+| E — Đề xuất | 0,0089 / 0,0200 / 0,0547 | 0,0001 / 0,0006 / 0,0022 | 0,0176 / 0,0428 / 0,1151 | 1 | 9.796 |
+| E — chọn theo nhóm thưa (β = 1) | 0,0093 / 0,0210 / 0,0566 | 0,0005 / 0,0018 / 0,0049 | 0,0182 / 0,0441 / 0,1174 | 7 | 9.916 |
+
+Tham số được chọn trên validation: B có β = 0,1; C có β = 0,1, λ = 0,1; D có γ = 0,1, k = 1; D′ có γ = 0,1, k = 3; E có β = γ = λ = 0,1, k = 1. Dòng cuối dùng tham số tốt nhất theo NDCG@10 của nhóm thưa trên validation (β = 1, γ = λ = 0,1, k = 1).
+
+![Hình 1](../results/kaggle_2026-12-12/figures/hinh1_chenh_lech_test.png)
+
+**Hình 1.** Chênh lệch giữa các cấu hình trên tập test. Chấm đặc là khoảng tin cậy 95% không chứa 0.
+
+Có ba điều đọc được từ Bảng 2 và Hình 1:
+
+- **LightGCN là baseline mạnh nhất, gấp 2,5 lần Popularity.** BPR-MF lại kém cả Popularity. Đường học của BPR-MF lên đỉnh rồi giảm, nên lý do không phải dừng sớm. Có lẽ dữ liệu quá thưa (trung bình khoảng 6 tương tác mỗi người dùng) để phân rã ma trận học được nếu không lan truyền qua nhiều bước.
+- **Thêm PPR (B so với A) giúp ít nhưng chắc chắn.** NDCG@10 toàn bộ tăng 0,0004 (+4,5%), khoảng tin cậy [0,0001; 0,0006]. Ở nhóm thưa, Recall@100 cũng tăng có ý nghĩa: +0,0008, khoảng [0,0002; 0,0017].
+- **Hai thành phần khía cạnh không giúp thêm.** C không hơn B, D không hơn A, và D không hơn D′ ở NDCG@10. E tốt hơn A (+0,0003, khoảng [0,0001; 0,0005]), nhưng E ngang B. Phần tốt hơn của E vì vậy đến từ PPR.
+
+## 5.3. Trả lời các câu hỏi nghiên cứu
+
+**RQ1: baseline trên sản phẩm thưa.** Mọi baseline gần như không gợi ý được sản phẩm thưa (giả thuyết H1 đúng). LightGCN chỉ trúng 1 trong 6.590 lượt mua sản phẩm thưa. Tuy vậy, thứ hạng trung vị của sản phẩm thưa đúng là 9.752 với LightGCN, so với 22.594 với Popularity. Nghĩa là LightGCN vẫn đẩy được sản phẩm thưa lên khá nhiều, chỉ là chưa tới top-10.
+
+**RQ2: PPR trên đồ thị dị thể.** PPR không có nút khía cạnh cải thiện LightGCN ở cả nhóm dày lẫn nhóm thưa (H2 đúng một phần: mức cải thiện nhỏ nhưng có ý nghĩa). Lý do có lẽ là PPR ít thiên về sản phẩm phổ biến. Trên validation, top-20 của PPR λ = 0 chỉ trùng 4% với Popularity, còn LightGCN trùng 17%. Thêm nút khía cạnh thì ngược lại: λ = 0,1 làm mức trùng với Popularity tăng lên 13%, và lượt trúng nhóm thưa giảm theo λ (Hình 2). Mình đoán nút khía cạnh trở thành trạm trung chuyển. Sản phẩm nhiều review có nhiều cạnh nối tới khía cạnh với trọng số n⁺ lớn, nên bước ngẫu nhiên đi qua khía cạnh dễ dừng ở sản phẩm phổ biến. Vì vậy H3 bị bác bỏ.
+
+**RQ3: tín hiệu khía cạnh.** Tín hiệu khía cạnh gần như không thêm thông tin ngoài CF và PPR. Ở nhóm thưa, D và D′ bằng nhau, cả hai cùng trúng 1 lượt, nên H6 không được xác nhận. Trên toàn bộ người dùng, Recall@100 của D hơn D′ một chút và có ý nghĩa (+0,0010, khoảng [0,0002; 0,0019]). Đây là dấu hiệu cá nhân hóa yếu ở top-100, chủ yếu nằm ở nhóm dày. Kết quả này khớp với phân tích AUC ở mục 4.3: Q(i), vốn không cá nhân hóa, phân biệt sản phẩm tốt hơn S_Aspect ở các phiên bản luật đã đo, và một phần tín hiệu của S_Aspect thực ra là khớp loại sản phẩm. Trên lưới validation, tăng γ làm giảm đều mọi chỉ số, và γ được chọn nằm ở biên dưới của lưới (0,1).
+
+**RQ4: Opinion Mining.** Xem mục 4.2 và Bảng 1. Trên 70 review test, F1 phát hiện khía cạnh đạt 0,65 (P 0,61, R 0,70), nên H5 (P > R) bị bác bỏ.
+
+## 5.4. Đánh đổi giữa độ chính xác chung và sản phẩm thưa
+
+![Hình 2](../results/kaggle_2026-12-12/figures/hinh2_danh_doi_beta.png)
+
+**Hình 2.** NDCG@10 toàn bộ và số lượt trúng nhóm thưa trên validation, theo trọng số PPR β.
+
+Tăng β đổi độ chính xác chung lấy khả năng chạm tới sản phẩm thưa. Với B, β = 1 trúng 14 lượt nhóm thưa so với 4 của β = 0,1, đổi lại NDCG@10 toàn bộ giảm 9%. PPR đứng riêng trúng 22 lượt, gấp 11 lần LightGCN, nhưng NDCG@10 toàn bộ chỉ bằng 66%. Ở mọi β, đường C nằm dưới đường B: thêm nút khía cạnh làm giảm lượt trúng nhóm thưa.
+
+Quy tắc chọn tham số theo NDCG@10 toàn bộ gần như phẳng ở vùng β nhỏ. β = 0,5 cho NDCG@10 toàn bộ bằng β = 0,1 ở bốn chữ số thập phân mà trúng gấp đôi ở nhóm thưa. Đây là quan sát sau khi xem kết quả, nên mình chỉ nêu trong phần thảo luận, không dùng để chọn lại tham số.
+
+Trên test, E chọn theo nhóm thưa (β = 1) trúng 7 lượt so với 1 của LightGCN, và không làm giảm nhóm dày (NDCG@10 0,0182 so với 0,0170). Tuy vậy, trên validation, B với β = 1 (không có khía cạnh) còn trúng nhiều hơn E chọn theo nhóm thưa (14 so với 10). H4 vì vậy không đạt với E chọn theo cách mặc định. Mục 5.5 kiểm định cách chọn theo nhóm thưa.
+
+## 5.5. Phân tích bổ sung: chọn trọng số theo nhóm thưa
+
+Mục này chấm trên test ba cấu hình đã có tham số chọn trên validation nhưng chưa được kiểm định: E và B với tham số tốt nhất cho nhóm thưa (cả hai có β = 1, ký hiệu E\* và B\*), và PPR đứng riêng. Tham số giữ nguyên từ lần chạy chính, nhưng các cặp so sánh được chọn **sau khi đã xem kết quả test**, nên đây là phân tích bổ sung, không thay cho Bảng 2. Lần chạy này cho A, B, E khớp Bảng 2 tới sai số làm tròn của máy (lệch dưới 10⁻¹⁶).
+
+**Bảng 4. Cấu hình chọn theo nhóm thưa, trên test**
+
+| Cấu hình | NDCG@10 toàn bộ | Recall@100 thưa | Lượt trúng thưa (top-10) | NDCG@10 dày |
+| --- | --- | --- | --- | --- |
+| A: LightGCN | 0,0086 | 0,0017 | 1 | 0,0170 |
+| B (β = 0,1) | 0,0090 | 0,0025 | 3 | 0,0178 |
+| E (β = 0,1) | 0,0089 | 0,0022 | 1 | 0,0176 |
+| **B\* (β = 1, λ = 0)** | **0,0094** | **0,0064** | **8** | 0,0180 |
+| E\* (β = 1, có khía cạnh) | 0,0093 | 0,0049 | 7 | **0,0182** |
+| PPR đứng riêng | 0,0061 | 0,0117 | 12 | 0,0113 |
+
+![Hình 3](../results/kaggle_2026-12-12/figures/hinh3_bo_sung_beta_lon.png)
+
+**Hình 3.** Chênh lệch trên test khi chọn β theo nhóm thưa, kèm khoảng tin cậy 95%.
+
+**Tăng trọng số PPR giúp nhóm thưa mà không phải trả giá ở nhóm dày.** So với LightGCN, B\* tăng Recall@100 nhóm thưa thêm 0,0047, khoảng [0,0029; 0,0066], tức gần gấp 4 lần. NDCG@10 toàn bộ cũng tăng có ý nghĩa: +0,0007, khoảng [0,0000; 0,0015]. Ở nhóm dày, NDCG@10 không giảm, còn Recall@100 tăng có ý nghĩa. So với B (β = 0,1), B\* tốt hơn có ý nghĩa ở nhóm thưa với cả ba chỉ số. Nghĩa là trên dữ liệu này, quy tắc chọn theo NDCG@10 toàn bộ đã chọn β quá nhỏ: bề mặt NDCG@10 gần như phẳng nên quy tắc không phân biệt được β = 0,1 với β = 1.
+
+**Thêm khía cạnh lại làm giảm phần cải thiện ở nhóm thưa.** E\* vẫn hơn LightGCN có ý nghĩa: Recall@100 thưa +0,0033, khoảng [0,0018; 0,0049]. Nhưng so trực tiếp với B\*, E\* kém hơn ở Recall@100 thưa (−0,0015, khoảng [−0,0025; −0,0005]), còn các chỉ số khác không khác biệt. Kết quả này khớp với Hình 2 trên validation: đường có nút khía cạnh luôn nằm dưới.
+
+**PPR đứng riêng cho thấy giới hạn trên của hướng này.** Recall@100 nhóm thưa gần gấp 7 lần LightGCN (0,0117 so với 0,0017) và trúng 12 lượt, nhưng NDCG@10 nhóm dày chỉ bằng 2/3. PPR vì vậy chỉ nên làm một thành phần trong điểm gộp, không thay thế LightGCN.
+
+**Mức trùng top-20 trên 2.000 người dùng test** khẳng định lại số trên validation. PPR λ = 0 chỉ trùng 5% với Popularity, còn LightGCN trùng 19%. Thêm nút khía cạnh (λ = 0,1) đẩy mức trùng với Popularity lên 15%, dù hai bản PPR vẫn trùng nhau 81%. Đây là bằng chứng thêm cho giải thích ở RQ2: nút khía cạnh kéo bước ngẫu nhiên về phía sản phẩm phổ biến.
+
+**Kết luận cho H4.** Theo đúng định nghĩa đã đăng ký, H4 không đạt với E chọn theo NDCG@10 toàn bộ. Nếu chọn trọng số theo nhóm thưa thì E\* đạt cả hai vế của H4: hơn LightGCN có ý nghĩa ở nhóm thưa và không kém ở nhóm dày. Tuy vậy, phần cải thiện đến từ PPR trên đồ thị người dùng–sản phẩm; bỏ hẳn khía cạnh (B\*) còn tốt hơn. Kết luận này đến từ phân tích sau khi xem test, nên mình chỉ nêu là gợi ý cho lần làm tiếp: chọn β theo một mục tiêu có tính đến nhóm thưa, chứ không tuyên bố là kết quả chính.
+
+## 5.6. Lời giải thích
+
+Hai người chấm độc lập 30 gợi ý của E trong dữ liệu demo (`gold/giai_thich/`, hướng dẫn chấm ở `HUONG_DAN_CHAM.md`). Mỗi gợi ý được chấm theo hai tiêu chí. Tiêu chí thứ nhất: câu bằng chứng của sản phẩm có khen đúng khía cạnh được nêu không. Tiêu chí thứ hai: câu của người dùng có thật sự nói về khía cạnh đó không.
+
+**Bảng 5. Chấm lời giải thích (30 gợi ý, 2 người)**
+
+| Tiêu chí | Người A | Người B | Trung bình | Đồng ý | Kappa |
+| --- | --- | --- | --- | --- | --- |
+| Câu bằng chứng khen đúng khía cạnh | 76,7% | 80,0% | 78,3% | 96,7% | 0,90 |
+| Đúng khía cạnh người dùng quan tâm | 83,3% | 86,7% | 85,0% | 90,0% | 0,61 |
+| **Đúng cả hai tiêu chí** | **70,0%** | **73,3%** | **71,7%** | 90,0% | 0,75 |
+
+Tỷ lệ đúng cả hai tiêu chí là 71,7%, **vừa đạt mục tiêu 70%**. Mẫu chỉ có 30 gợi ý, nên khoảng dao động của con số này khá rộng, cỡ ±16 điểm phần trăm. Kappa cho tiêu chí thứ hai thấp hơn (0,61), vì người chấm phải tự quyết định một câu như "Camera cover comes off easily" có tính là quan tâm tới vừa vặn hay không.
+
+**Lỗi tập trung ở khía cạnh Vừa vặn.** Vừa vặn chiếm 9 trên 30 gợi ý nhưng chỉ đúng 44%; các khía cạnh còn lại đúng 83%. Hai người chấm ghi chú lý do sai cho từng dòng. Gom các ghi chú này lại thì thấy các lỗi lặp lại cùng một kiểu, và đều trùng với các lỗi đã gặp khi chấm Opinion Mining ở mục 4.2:
+- **Từ khóa đúng nhưng nghĩa khác.** "fit nicely in your purse" nói về kích thước khi mang theo, không phải tương thích với điện thoại. "3 ports at top end" chỉ mô tả sản phẩm.
+- **Câu mô tả bị tính là lời khen.** "supports fast wireless charging if you use a super fast charging brick" có từ dương ("super", "fast") nhưng không khen sản phẩm.
+- **Cụm tên phụ kiện lọt qua bộ lọc.** "screen saver" (miếng dán) bị tính vào Màn hình, và "the last photo" (ảnh đính kèm review) bị tính vào Camera. Bộ lọc mới chỉ có "screen protector" và "attached photo".
+- **Một câu bằng chứng dùng cho nhiều người.** Cùng một sản phẩm được gợi ý cho nhiều người dùng, nên một câu bằng chứng sai làm sai nhiều dòng (các dòng 21 và 22 dùng chung một câu).
+
+Có thể sửa ba lỗi đầu bằng luật như đã làm ở mục 4.2, nhưng nhóm không sửa sau khi đã chấm, để con số 71,7% vẫn là kết quả trên dữ liệu chưa nhìn thấy.
+
+## 5.7. Giới hạn của phần đánh giá
+
+- **Nhóm thưa có quá ít lượt trúng.** Mọi cấu hình chọn theo NDCG@10 toàn bộ chỉ trúng 1–3 lượt trong top-10, nên ΔNDCG@10 nhóm thưa gần như không kiểm định được. Recall@100 và thứ hạng trung vị là chỉ số chính cho nhóm này.
+- **Một lần chia dữ liệu, một hạt giống ngẫu nhiên.** Kết quả lặp lại được, nhưng mình chưa đo độ dao động khi đổi hạt giống hoặc mốc thời gian.
+- **Quy tắc chọn tham số chỉ nhìn NDCG@10 toàn bộ.** Mục 5.5 cho thấy quy tắc này chọn β quá nhỏ cho mục tiêu của đề tài. Nên đăng ký trước một quy tắc chọn có tính đến nhóm thưa.
+- **Lưới tham số thô.** γ được chọn ở biên dưới (0,1). Lưới chưa thử γ nhỏ hơn, nên không loại trừ được việc một γ rất nhỏ giúp chút ít.
+- **Không có metadata sản phẩm.** Demo và lời giải thích hiển thị mã ASIN thay vì tên sản phẩm.
