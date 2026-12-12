@@ -38,16 +38,19 @@ scripts/              # chạy theo thứ tự số
   11, 11a, 12         #   baseline; xuất csv.gz; đóng gói build/aspectrec_colab.zip cho Colab/Kaggle
   13_explanations.py  #   tạo file chấm 30 lời giải thích, tính tỷ lệ đúng và kappa (mục 8.4)
   14_figures.py       #   vẽ Hình 1–3 từ results/
-  make_notebook.py    #   sinh hai notebook (sửa ở đây, đừng sửa notebook bằng tay)
+  15_make_test2.py    #   dựng tập test 2 (tháng 4/2023) cho thí nghiệm 2
+  make_notebook.py    #   sinh các notebook (sửa ở đây, đừng sửa notebook bằng tay)
   check_huliu.py      #   kiểm tra nhanh bộ gold Hu & Liu và Opinion Lexicon
 notebooks/
   aspectrec_pipeline.ipynb  # chạy toàn bộ phần gợi ý trên Kaggle/Colab (baseline -> PPR, gộp điểm -> test, demo)
   aspectrec_bo_sung.ipynb   # phân tích bổ sung trên test
+  aspectrec_tn2_validation.ipynb  # thí nghiệm 2: 3 seed LightGCN, lưới β mở rộng, độ ổn định trên test 1
 tests/                # unit test + smoke test demo
 tools/                # chạy test và demo trên máy có Windows Application Control
 
 resources/            # Opinion Lexicon của Hu & Liu (2004); ánh xạ đặc trưng Hu & Liu -> khía cạnh
-gold/                 # tập gold 100 review và file nhãn; giai_thich/ là file chấm lời giải thích
+gold/                 # tập gold 100 review và file nhãn; g2/ là tập gold 60 review của thí nghiệm 2;
+                      # giai_thich/ là file chấm lời giải thích
 results/kaggle_2026-12-12/  # kết quả lần chạy Kaggle: Bảng 2, bootstrap, lưới validation, hình; bo_sung/, giai_thich/
 artifacts/demo/       # kết quả thật thu gọn cho demo (300 người dùng test)
 
@@ -87,7 +90,7 @@ Máy có Windows Application Control chặn torch và scipy, nên phần mô hì
 
 1. Trên máy đã chia dữ liệu (đã chạy `scripts/07`):
    ```bash
-   python scripts/12_prepare_colab.py data/w18_all_end0331      # -> build/aspectrec_colab.zip (~42 MB)
+   python scripts/12_prepare_colab.py data/w18_all_end0331      # -> build/aspectrec_colab.zip (~75 MB)
    ```
    Script chạy Opinion Mining cho review validation (giai đoạn test cần hồ sơ dựng trên train + val) và đóng gói mã nguồn, dữ liệu, hồ sơ khía cạnh của cả hai giai đoạn.
 2. Colab: tải file zip lên `MyDrive/aspectrec/`. Kaggle: tạo Dataset từ file zip (Kaggle tự giải nén, notebook nhận được cả hai dạng), rồi *Add Input* Dataset đó vào notebook và chọn GPU T4 x2.

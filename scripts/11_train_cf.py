@@ -35,7 +35,7 @@ from aspectrec import evaluate as E  # noqa: E402
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("split_dir")
-    ap.add_argument("--stage", choices=["val", "test"], default="val")
+    ap.add_argument("--stage", choices=list(cfdata.STAGES), default="val")
     ap.add_argument("--model", choices=["pop", "bpr", "lightgcn"], required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--dim", type=int, default=64)
@@ -56,14 +56,14 @@ def main() -> None:
     data = cfdata.load(a.split_dir, a.stage)
     print(f"Giai đoạn {a.stage}: {data.n_users:,} người dùng · {data.n_items:,} sản phẩm · "
           f"{len(data.train_u):,} cặp học · {len(data.eval_users):,} người dùng được chấm")
-    if a.stage == "test":
-        print("CHÚ Ý: đang chấm trên TEST. Chỉ chạy khi đã chốt cấu hình trên validation (mục 3.3).")
+    if a.stage in ("test", "test2"):
+        print(f"CHÚ Ý: đang chấm trên {a.stage.upper()}. Chỉ chạy khi đã chốt cấu hình trên validation (mục 3.3).")
     run = {"model": a.model, "stage": a.stage, "data": data.info, "cutoff": data.cutoff}
 
     if a.model == "pop":
         score_fn = E.popularity_scores(data)
     else:
-        if a.stage == "test" and not a.no_early_stop:
+        if a.stage in ("test", "test2") and not a.no_early_stop:
             sys.exit("Giai đoạn test phải dùng --no-early-stop và --epochs = epoch tốt nhất trên validation "
                      "(early stopping trên test là dùng test để chọn mô hình).")
         from aspectrec import cf  # cần torch
