@@ -4,7 +4,7 @@ BTL Web Mining. Đề xuất: [`docs/DE_XUAT_BTL_AspectRec.md`](docs/DE_XUAT_BTL
 
 ## Nhóm
 
-Nguyễn Đình Tuấn Long (trưởng nhóm), Nguyễn Nam Hoàng, Nguyễn Thị Nhã Linh, Nguyễn Minh Dương, Đào Mai Sơn, Nguyễn Lương Quỳnh Trang.
+Nguyễn Đình Tuấn Long (trưởng nhóm), Nguyễn Thị Nhã Linh, Nguyễn Minh Dương, Đào Mai Sơn, Nguyễn Lương Quỳnh Trang.
 
 Quy trình làm việc trên GitHub (đặt tên nhánh, commit, pull request): [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
