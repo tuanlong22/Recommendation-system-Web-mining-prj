@@ -11,6 +11,10 @@
   nhan_A.xlsx           100 review cho người gán A (có ô chọn +, -, 0)
   nhan_B.xlsx           50 review gán chung cho người gán B
 Dùng: python scripts/08_make_gold.py data/w18_all_end0331 gold [--seed 42]
+
+Tập gold G2 của thí nghiệm 2 (60 review mới, toàn bộ là tập đánh giá, 30 review gán chung):
+  python scripts/08_make_gold.py data/w18_all_end0331 gold/g2 --seed 2026 --per-star 12 --dev-per-star 0 \
+      --overlap-dev 0 --overlap-test 6 --exclude gold/gold_reviews.csv
 """
 import argparse
 import sys
@@ -25,8 +29,6 @@ from openpyxl.worksheet.datavalidation import DataValidation
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from aspectrec.aspects import ASPECT_KEYS, ASPECTS  # noqa: E402
 from aspectrec.opinion import clean  # noqa: E402
-
-PER_STAR, DEV_PER_STAR, OVERLAP_DEV, OVERLAP_TEST = 20, 6, 3, 7
 
 
 def write_xlsx(df: pd.DataFrame, path: Path, who: str) -> None:
@@ -76,7 +78,15 @@ def main():
     ap.add_argument("split_dir")
     ap.add_argument("out_dir")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--per-star", type=int, default=20)
+    ap.add_argument("--dev-per-star", type=int, default=6)
+    ap.add_argument("--overlap-dev", type=int, default=3, help="số review dev mỗi mức sao gán chung")
+    ap.add_argument("--overlap-test", type=int, default=7, help="số review test mỗi mức sao gán chung")
+    ap.add_argument("--exclude", action="append", default=[], help="gold_reviews.csv của tập cũ, không lấy lại")
     a = ap.parse_args()
+    per, dev = a.per_star, a.dev_per_star
+    if not (0 <= dev <= per and a.overlap_dev <= dev and a.overlap_test <= per - dev):
+        sys.exit("Tham số cỡ mẫu không hợp lệ")
     sd, out = Path(a.split_dir), Path(a.out_dir)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -89,27 +99,34 @@ def main():
     rv["text"] = rv.text.fillna("").map(clean).str.strip()
     rv["n_words"] = (rv.title + " " + rv.text).str.split().str.len()
     pool = rv[(rv.n_words >= 10) & (rv.n_words <= 150) & rv.rating.between(1, 5)]
+    old = set()
+    for f in a.exclude:
+        old |= set(pd.read_csv(f, dtype={"review_id": str}).review_id)
+    pool = pool[~pool.review_id.isin(old)]
+    if old:
+        print(f"Bỏ {len(old)} review đã có trong tập gold cũ")
 
     rng = np.random.default_rng(a.seed)
     parts = []
     for star in range(1, 6):
         s = pool[pool.rating == star]
-        pick = s.iloc[rng.choice(len(s), PER_STAR, replace=False)].copy()
-        pick["split"] = ["dev"] * DEV_PER_STAR + ["test"] * (PER_STAR - DEV_PER_STAR)
-        pick["overlap"] = ([True] * OVERLAP_DEV + [False] * (DEV_PER_STAR - OVERLAP_DEV)
-                           + [True] * OVERLAP_TEST + [False] * (PER_STAR - DEV_PER_STAR - OVERLAP_TEST))
+        pick = s.iloc[rng.choice(len(s), per, replace=False)].copy()
+        pick["split"] = ["dev"] * dev + ["test"] * (per - dev)
+        pick["overlap"] = ([True] * a.overlap_dev + [False] * (dev - a.overlap_dev)
+                           + [True] * a.overlap_test + [False] * (per - dev - a.overlap_test))
         parts.append(pick)
     gold = pd.concat(parts)
     gold = gold.iloc[rng.permutation(len(gold))].reset_index(drop=True)  # trộn để người gán không đoán được số sao
     cols = ["review_id", "split", "overlap", "rating", "user_id", "parent_asin", "n_words", "title", "text"]
     gold[cols].to_csv(out / "gold_reviews.csv", index=False, encoding="utf-8-sig")
-    write_xlsx(gold, out / "nhan_A.xlsx", "A (gán cả 100 review)")
-    write_xlsx(gold[gold.overlap], out / "nhan_B.xlsx", "B (gán 50 review chung để tính kappa)")
+    n_all, n_ov = len(gold), int(gold.overlap.sum())
+    write_xlsx(gold, out / "nhan_A.xlsx", f"A (gán cả {n_all} review)")
+    write_xlsx(gold[gold.overlap], out / "nhan_B.xlsx", f"B (gán {n_ov} review chung để tính kappa)")
     print(f"Đã ghi {out}: {len(gold)} review (dev {int((gold.split == 'dev').sum())}, "
           f"test {int((gold.split == 'test').sum())}), {int(gold.overlap.sum())} review gán chung")
     print(gold.groupby(["rating", "split"]).size().unstack().to_string())
     print(f"Số từ trung bình: {gold.n_words.mean():.0f} -> ước khoảng {gold.n_words.sum() / 200 + len(gold) * 0.5:.0f} phút "
-          "cho 100 review (đọc 200 từ/phút + 30 giây gán mỗi review)")
+          f"cho {len(gold)} review (đọc 200 từ/phút + 30 giây gán mỗi review)")
 
 
 if __name__ == "__main__":

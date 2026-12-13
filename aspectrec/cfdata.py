@@ -3,6 +3,8 @@
 Hai giai đoạn:
 - stage="val":  học trên train, chấm trên validation (chọn siêu tham số).
 - stage="test": học trên train + validation, chấm trên test (chỉ chạy một lần khi đã chốt cấu hình).
+- stage="test2": học trên train + validation + test (đến 31/3/2023), chấm trên tháng 4/2023
+  (thí nghiệm 2, docs/KE_HOACH_THI_NGHIEM_2.md). Cần interactions_test2 do scripts/15_make_test2.py tạo.
 
 Chỉ số của sản phẩm được đánh trên dữ liệu học. Nhóm độ thưa đếm trên dữ liệu học:
 thưa = 1–5 tương tác, dày = > 5; sản phẩm chưa có trong dữ liệu học thuộc nhóm "unseen".
@@ -18,6 +20,9 @@ import pandas as pd
 SPARSE_MAX = 5
 COLS = ["user_id", "parent_asin", "timestamp"]
 EXPORT_COLS = COLS + ["rating"]  # rating chỉ dùng cho bảng history của demo
+SPLITS = ("train", "val", "test")
+OPTIONAL_SPLITS = ("test2",)
+STAGES = ("val", "test", "test2")
 
 
 def read_split(split_dir: str | Path, name: str) -> pd.DataFrame:
@@ -30,15 +35,30 @@ def read_split(split_dir: str | Path, name: str) -> pd.DataFrame:
     return df[[c for c in EXPORT_COLS if c in df.columns]]
 
 
+def select_window(df: pd.DataFrame, window_users, start_ms: int, end_ms: int) -> pd.DataFrame:
+    """Tương tác trong [start_ms, end_ms) của người dùng thuộc window_users (dựng test 2, scripts/15).
+
+    df: user_id, parent_asin, timestamp (ms), ... của toàn bộ dữ liệu. Khử trùng lặp (người dùng, sản phẩm)
+    trên toàn bộ dữ liệu, giữ lần sớm nhất, giống scripts/02: cặp đã có trước cửa sổ thì bỏ.
+    """
+    d = df.dropna(subset=["user_id", "parent_asin", "timestamp"])
+    d = d.sort_values("timestamp", kind="stable").drop_duplicates(["user_id", "parent_asin"], keep="first")
+    d = d[(d.timestamp >= start_ms) & (d.timestamp < end_ms)]
+    return d[d.user_id.isin(set(window_users))].reset_index(drop=True)
+
+
 def export_csv(split_dir: str | Path, out_dir: str | Path | None = None) -> list[Path]:
-    """Ghi interactions_{train,val,test}.csv.gz (user_id, parent_asin, timestamp, rating) để mang lên Colab.
+    """Ghi interactions_{train,val,test}.csv.gz (và test2 nếu có) để mang lên Colab.
 
     Không mang .pkl lên Colab: pickle của pandas 3 có thể không đọc được bằng pandas 2.
     """
     out = Path(out_dir or split_dir)
     out.mkdir(parents=True, exist_ok=True)
     paths = []
-    for name in ("train", "val", "test"):
+    d = Path(split_dir)
+    names = list(SPLITS) + [n for n in OPTIONAL_SPLITS
+                            if (d / f"interactions_{n}.pkl").exists() or (d / f"interactions_{n}.csv.gz").exists()]
+    for name in names:
         p = out / f"interactions_{name}.csv.gz"
         df = read_split(split_dir, name)
         df[[c for c in EXPORT_COLS if c in df.columns]].to_csv(p, index=False)
@@ -118,6 +138,9 @@ def load(split_dir: str | Path, stage: str = "val") -> CFData:
     va = read_split(split_dir, "val")
     if stage == "val":
         return build(tr, va, "val")
+    te = read_split(split_dir, "test")
     if stage == "test":
-        return build(pd.concat([tr, va], ignore_index=True), read_split(split_dir, "test"), "test")
-    raise ValueError(f"stage phải là 'val' hoặc 'test', nhận {stage!r}")
+        return build(pd.concat([tr, va], ignore_index=True), te, "test")
+    if stage == "test2":
+        return build(pd.concat([tr, va, te], ignore_index=True), read_split(split_dir, "test2"), "test2")
+    raise ValueError(f"stage phải là một trong {STAGES}, nhận {stage!r}")

@@ -1,0 +1,25 @@
+{
+  "start": "2023-04-01",
+  "end": "2023-05-01",
+  "rows": 7420,
+  "users": 3206,
+  "n_learn_rows": 327916,
+  "n_learn_pairs": 327916,
+  "n_users": 42939,
+  "n_items": 87521,
+  "n_target_rows": 7420,
+  "n_new_users_skipped": 0,
+  "n_repeat_pairs_dropped": 0,
+  "n_eval_users": 3206,
+  "pct_sparse_items": 0.8504473212143371,
+  "truth_by_group": {
+    "dense": 3578,
+    "unseen": 2147,
+    "sparse": 1695
+  },
+  "users_by_group": {
+    "dense": 1998,
+    "sparse": 1231,
+    "unseen": 1319
+  }
+}

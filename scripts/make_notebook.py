@@ -518,3 +518,213 @@ else:
 nb2 = {**nb, "cells": sup}
 Path("notebooks/aspectrec_bo_sung.ipynb").write_text(json.dumps(nb2, ensure_ascii=False, indent=1), encoding="utf-8")
 print("ok bổ sung", len(sup))
+
+# ======================================================================================
+# Thí nghiệm 2, giai đoạn validation (R02, R03, R07): không đụng tới test 2
+# ======================================================================================
+_fv = pd.read_csv(RESULTS / "fusion_val_all.csv").set_index("combo")
+_bs = pd.read_csv(RESULTS / "bo_sung" / "bang_bo_sung_test.csv").set_index("combo")
+_pv = json.load(open(RESULTS / "params_val.json", encoding="utf-8"))
+_ref_combos = ["A", _pv["best_sparse"]["B"]["combo"], _pv["best_all"]["E"]["combo"]]
+TN2 = {
+    "params_val": _pv,
+    "lightgcn": EMBED["lightgcn"],
+    "val_seed0": {c: {m: float(_fv.loc[c, m]) for m in ("ndcg@10 all", "recall@100 sparse")} for c in _ref_combos},
+    "test_seed0": {**EMBED["bang2"],
+                   "B@sparse": {m: float(_bs.loc["B@sparse", m]) for m in _chk}},
+}
+TN2_SRC = json.dumps(TN2, ensure_ascii=False, indent=1)
+
+tn2 = [
+md("""
+# AspectRec, thí nghiệm 2: giai đoạn validation (khoảng 2,5 giờ GPU)
+
+Notebook này chuẩn bị số liệu cho ba việc của thí nghiệm 2 (`docs/KE_HOACH_THI_NGHIEM_2.md`). **Nó không đọc tập test 2 (tháng 4/2023).**
+
+| Phần | Việc | Dùng cho |
+| --- | --- | --- |
+| 1 | Học LightGCN trên train với 3 seed (0, 1, 2), cùng cấu hình đã chọn ở đợt 1, có dừng sớm theo validation | R03 |
+| 2 | Với mỗi seed, chấm lưới gộp điểm trên validation với β mở rộng thêm 2 và 4; lưu chỉ số theo từng người dùng của A, B, PPR | R02, R07 |
+| 3 | Học lại LightGCN trên train + val với 3 seed (50 epoch như đợt 1), chấm A, B, B\\*, E, E\\* trên test 1 với **tham số đã chốt ở đợt 1** | R03 |
+
+Phần 3 chấm lại test 1 nhưng không chọn gì từ kết quả đó, nên vẫn hợp lệ. Báo cáo phải ghi đây là phân tích độ ổn định.
+
+Seed 0 phải ra đúng số của đợt 1 (hai lần chạy trước khớp từng chữ số). Nếu lệch, notebook in dòng **CHÚ Ý** rồi vẫn chạy tiếp.
+
+**Cách chạy trên Kaggle:** *File → Import Notebook*, chọn file này. *Add Input*: Dataset `aspectrec_colab` **bản mới** (có thêm `stage_test2`; bản cũ cũng chạy được). *Settings → Accelerator → GPU T4 x2*. *Save Version → Save & Run All (Commit) → Save*. Chạy xong vào tab *Output*, tải `tn2_val_gui_lai.zip` và `REPORT_TN2_VAL.md`. Nếu phiên chạy báo lỗi, mở tab *Logs* của phiên bản đó và gửi lại đoạn cuối.
+"""),
+cells[1], cells[2], cells[3], cells[4],
+code("""
+# ===== Tham số đã chốt ở đợt 1 (nhúng sẵn) =====
+import pandas as pd
+from aspectrec import cfdata, stageio
+from aspectrec import pipeline as P
+pd.set_option("display.width", 220)
+
+REF = json.loads(r'''""" + TN2_SRC + """''')
+SEEDS = (0, 1, 2)
+OUT = f"{RUNS}/tn2_val"
+os.makedirs(OUT, exist_ok=True)
+C = REF["lightgcn"]["config"]
+
+def lg_args(seed, epochs=None):
+    a = (f"--model lightgcn --dim {C['dim']} --layers {C['layers']} --lr {C['lr']} --reg {C['reg']} "
+         f"--batch {C['batch']} --seed {seed}")
+    return a + (f" --epochs {epochs} --no-early-stop" if epochs else "")
+
+def run11(name, args, stage="val"):
+    out = f"{RUNS}/{name}"
+    if os.path.exists(f"{out}/emb_user.npy") and os.path.exists(f"{out}/run.json"):
+        print("Đã có, bỏ qua:", name)
+        return out
+    print("=" * 25, name, "=" * 25)
+    sh(f'python scripts/11_train_cf.py "{DATA}" --stage {stage} {args} --out "{out}"')
+    return out
+
+def warn_if_off(label, got, ref, tol=1e-4):
+    diff = max(abs(got[k] - v) for k, v in ref.items())
+    print(f"{label}: lệch lớn nhất {diff:.2e}")
+    if diff > tol:
+        print(f"CHÚ Ý: {label} lệch so với đợt 1. Vẫn chạy tiếp; gửi lại kèm dòng này.")
+    return diff
+
+REPRO = {}
+"""),
+md("""
+## Phần 1. LightGCN trên train, 3 seed (R03)
+"""),
+code("""
+T1 = time.time()
+val_runs = {s: run11(f"lgcn_val_seed{s}", lg_args(s)) for s in SEEDS}
+rows = []
+for s, d in val_runs.items():
+    r = json.load(open(f"{d}/run.json", encoding="utf-8"))
+    sm = {x["group"]: x for x in r["summary"]}
+    rows.append({"seed": s, "best_epoch": r["best_epoch"], "ndcg@10 all": sm["all"]["ndcg@10"],
+                 "recall@100 sparse": sm["sparse"]["recall@100"], "phút": round(r["seconds"] / 60, 1)})
+lg_val = pd.DataFrame(rows)
+lg_val.to_csv(f"{OUT}/lightgcn_val_seeds.csv", index=False)
+display(lg_val.round(4))
+print(f"Phần 1 xong sau {(time.time() - T1) / 60:.0f} phút")
+"""),
+md("""
+## Phần 2. Lưới gộp điểm trên validation, β mở rộng (R02, R07)
+
+Lưới như đợt 1 nhưng β ∈ {0.1; 0.3; 0.5; 1; 2; 4}. Notebook **không** chọn β: các chiến lược chọn và hệ số α được tính trên máy theo giao thức (`results/thi_nghiem_2/giao_thuc.md`).
+"""),
+code("""
+T2 = time.time()
+GRID2 = {**P.GRID, "beta": (0.1, 0.3, 0.5, 1.0, 2.0, 4.0)}
+table = P.combo_table(GRID2)
+KEEP = [c for c in table.combo if c == "A" or c.startswith("B|") or c == "PPR|lam0"]
+print(f"{len(table)} tổ hợp; lưu chỉ số theo người dùng cho {len(KEEP)} tổ hợp: {KEEP}")
+data_val = cfdata.load(DATA, "val")
+asp_val = stageio.load(f"{DATA}/stage_val", data_val)
+grids = {}
+for s in SEEDS:
+    f = f"{OUT}/fusion_val_seed{s}.csv"
+    if not os.path.exists(f):
+        print(f"--- seed {s} ---")
+        comps = P.components(data_val, P.load_embeddings(val_runs[s], data_val), asp_val)
+        res, pu = P.run_grid(data_val, comps, table, log=print)
+        pd.concat([pu[c].assign(combo=c) for c in KEEP]).to_csv(f"{OUT}/per_user_val_seed{s}.csv.gz", index=False)
+        res.to_csv(f, index=False)
+        del comps, pu
+    grids[s] = pd.read_csv(f).set_index("combo")
+g0 = grids[0]
+REPRO["val seed 0"] = warn_if_off(
+    "Validation seed 0", {(c, m): float(g0.loc[c, m]) for c, d in REF["val_seed0"].items() for m in d},
+    {(c, m): v for c, d in REF["val_seed0"].items() for m, v in d.items()})
+B_COLS = ["ndcg@10 all", "ndcg@10 dense", "recall@100 sparse", "hits@10 sparse"]
+curve = pd.concat([grids[s].loc[["A"] + [c for c in grids[s].index if c.startswith("B|beta") and c.endswith("|lam0")],
+                                B_COLS].assign(seed=s) for s in SEEDS])
+curve.to_csv(f"{OUT}/duong_beta_val.csv")
+display(curve.round(4))
+print(f"Phần 2 xong sau {(time.time() - T2) / 60:.0f} phút")
+"""),
+md("""
+## Phần 3. Chấm lại test 1 với 3 seed, tham số đã chốt (R03)
+"""),
+code("""
+T3 = time.time()
+ba, bs = REF["params_val"]["best_all"], REF["params_val"]["best_sparse"]
+params = {"A": ba["A"], "B": ba["B"], "B@sparse": bs["B"], "E": ba["E"], "E@sparse": bs["E"]}
+print({k: v["combo"] for k, v in params.items()})
+tab = P.table_from_params(params)
+data_te = cfdata.load(DATA, "test")
+asp_te = stageio.load(f"{DATA}/stage_test", data_te)
+lams = tuple(sorted({0.0} | {p["lam"] for p in params.values() if p.get("lam") is not None}))
+ks = tuple(sorted({p["k"] for p in params.values() if p.get("k") is not None}))
+METRICS = ["ndcg@10 all", "recall@20 all", "recall@100 all", "recall@100 sparse", "ndcg@10 dense", "hits@10 sparse"]
+rows = []
+for s in SEEDS:
+    f = f"{OUT}/test1_seed{s}.csv"
+    if not os.path.exists(f):
+        d = run11(f"lgcn_test_seed{s}", lg_args(s, REF["lightgcn"]["best_epoch"]), stage="test")
+        comps = P.components(data_te, P.load_embeddings(d, data_te), asp_te, lams=lams, ks=ks)
+        res, pu = P.run_grid(data_te, comps, tab, log=None)
+        pd.concat([x.assign(combo=c) for c, x in pu.items()]).to_csv(f"{OUT}/per_user_test1_seed{s}.csv.gz", index=False)
+        res.to_csv(f, index=False)
+        del comps, pu
+    t = pd.read_csv(f).set_index("combo")
+    for name, p in params.items():
+        v = grids[s].loc[p["combo"]]
+        rows.append({"seed": s, "config": name, "stage": "val", **{m: float(v[m]) for m in METRICS}})
+        rows.append({"seed": s, "config": name, "stage": "test1", **{m: float(t.loc[name, m]) for m in METRICS}})
+stab = pd.DataFrame(rows)
+stab.to_csv(f"{OUT}/on_dinh_seed_dai.csv", index=False)
+t0 = pd.read_csv(f"{OUT}/test1_seed0.csv").set_index("combo")
+REPRO["test1 seed 0"] = warn_if_off(
+    "Test 1 seed 0", {(c, m): float(t0.loc[c, m]) for c, d in REF["test_seed0"].items() for m in d},
+    {(c, m): v for c, d in REF["test_seed0"].items() for m, v in d.items()})
+agg = stab.groupby(["stage", "config"])[METRICS].agg(["mean", "std"])
+agg.columns = [f"{m} {s}" for m, s in agg.columns]
+agg = agg.reset_index()
+agg.to_csv(f"{OUT}/on_dinh_seed_tong_hop.csv", index=False)
+rank = stab.assign(hang=stab.groupby(["stage", "seed"])["ndcg@10 all"].rank(ascending=False).astype(int))
+rank = rank.pivot_table(index=["stage", "config"], columns="seed", values="hang").reset_index()
+rank.to_csv(f"{OUT}/thu_hang_theo_seed.csv", index=False)
+display(agg.round(5))
+display(rank)
+print(f"Phần 3 xong sau {(time.time() - T3) / 60:.0f} phút")
+"""),
+code("""
+R = [f"# AspectRec, thí nghiệm 2: giai đoạn validation · {time.strftime('%Y-%m-%d %H:%M')}",
+     f"Gói dữ liệu {manifest['created']} · luật {manifest['lexicon_version']} · GPU {GPU} · "
+     f"tổng {(time.time() - T_START) / 60:.0f} phút",
+     "Độ lệch so với đợt 1 (seed 0): " + json.dumps(REPRO),
+     "\\n### LightGCN trên train theo seed\\n" + lg_val.round(4).to_string(index=False),
+     "\\n### Đường β trên validation (B, λ = 0)\\n" + curve.round(4).to_string(),
+     "\\n### Độ ổn định theo seed (mean, std)\\n" + agg.round(5).to_string(index=False),
+     "\\n### Thứ hạng theo NDCG@10 toàn bộ\\n" + rank.to_string(index=False)]
+report = "\\n".join(R)
+open(f"{OUT}/REPORT_TN2_VAL.md", "w", encoding="utf-8").write(report)
+for s in SEEDS:  # kèm run.json của từng lần học, không kèm embedding
+    for st in ("val", "test"):
+        f = f"{RUNS}/lgcn_{st}_seed{s}/run.json"
+        if os.path.exists(f):
+            shutil.copy(f, f"{OUT}/run_lgcn_{st}_seed{s}.json")
+out_zip = f"{RUNS}/tn2_val_gui_lai.zip"
+with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in glob.glob(f"{OUT}/*"):
+        z.write(f, os.path.basename(f))
+print(report)
+print(f"\\nĐã đóng gói: {out_zip} ({os.path.getsize(out_zip) / 1e6:.1f} MB)")
+if ON_KAGGLE:
+    shutil.copy(out_zip, f"{KAGGLE_OUT}/tn2_val_gui_lai.zip")
+    shutil.copy(f"{OUT}/REPORT_TN2_VAL.md", f"{KAGGLE_OUT}/REPORT_TN2_VAL.md")
+    from IPython.display import FileLink, display as show
+    os.chdir(KAGGLE_OUT)
+    show(FileLink("tn2_val_gui_lai.zip"))
+else:
+    try:
+        from google.colab import files as colab_files
+        colab_files.download(out_zip)
+    except Exception as e:
+        print("Không tự tải được (", e, "): lấy file trên Drive, thư mục aspectrec/runs/.")
+"""),
+]
+nb3 = {**nb, "cells": tn2}
+Path("notebooks/aspectrec_tn2_validation.ipynb").write_text(json.dumps(nb3, ensure_ascii=False, indent=1),
+                                                            encoding="utf-8")
+print("ok thí nghiệm 2 validation", len(tn2))

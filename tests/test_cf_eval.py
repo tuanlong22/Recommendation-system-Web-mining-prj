@@ -1,4 +1,5 @@
 """Dữ liệu cho lọc cộng tác và bộ chấm theo nhóm (mục 3.3–3.5, 8.1–8.2). Chỉ cần numpy/pandas."""
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -94,3 +95,30 @@ def test_csv_export_roundtrip(tmp_path):
     a, b = cfdata.load(tmp_path, "test"), cfdata.load(tmp_path / "csv", "test")
     assert a.info == b.info and list(a.items) == list(b.items)
     assert a.n_items == 2 and a.cutoff == 9  # giai đoạn test học trên train + val
+    assert not (tmp_path / "csv" / "interactions_test2.csv.gz").exists()  # test2 chỉ xuất khi có
+
+
+def test_stage_test2_learns_on_all_three_splits(tmp_path):
+    for name, ts in (("train", 1), ("val", 5), ("test", 9), ("test2", 13)):
+        frame([("u", f"i{ts}", ts), ("v", "i1", ts)]).to_pickle(tmp_path / f"interactions_{name}.pkl")
+    cfdata.export_csv(tmp_path, tmp_path / "csv")
+    a, b = cfdata.load(tmp_path, "test2"), cfdata.load(tmp_path / "csv", "test2")
+    assert a.info == b.info and a.stage == "test2"
+    assert set(a.items) == {"i1", "i5", "i9"} and a.cutoff == 13
+    assert a.truth.group.tolist() == ["unseen"]  # (u, i13) là SP mới; (v, i1) đã mua nên bị bỏ
+    with pytest.raises(ValueError):
+        cfdata.load(tmp_path, "test3")
+
+
+def test_select_test2_window():
+    df = frame([
+        ("u", "a", 50),     # trước cửa sổ
+        ("u", "a", 120),    # lặp lại cặp đã có trước đó -> bỏ
+        ("u", "b", 110),    # giữ
+        ("u", "c", 205),    # sau cửa sổ -> bỏ
+        ("x", "b", 130),    # người dùng ngoài cửa sổ đợt 1 -> bỏ
+        ("v", "d", 150), ("v", "d", 160),  # trùng trong cửa sổ -> giữ lần đầu
+        (None, "e", 140),   # thiếu user_id -> bỏ
+    ])
+    out = cfdata.select_window(df, ["u", "v"], 100, 200)
+    assert sorted(zip(out.user_id, out.parent_asin, out.timestamp, strict=True)) == [("u", "b", 110), ("v", "d", 150)]
