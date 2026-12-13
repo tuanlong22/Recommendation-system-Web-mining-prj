@@ -35,9 +35,15 @@ Ghi α và công thức **trước** khi tính trên validation.
 
 | Mục | Giá trị |
 | --- | --- |
-| Cách chia người dùng | 3 nhóm theo số tương tác trong train, ranh giới phân vị 33 và 67 |
-| β cho từng nhóm | [CHƯA ĐIỀN] |
-| Có dùng B-adapt trên test 2 không | [CHƯA ĐIỀN] |
+| Cách chia người dùng | 3 nhóm theo số tương tác trong dữ liệu học của giai đoạn đang chấm: **≤ 3, 4–5, ≥ 6** |
+| Vì sao đổi ranh giới (13/12/2026, trước khi xem chỉ số theo nhóm) | Ranh giới phân vị 33/67 đăng ký trước bị suy biến: số tương tác dồn ở 5 nên hai phân vị là 5 và 6, nhóm giữa chỉ có 994 người dùng được chấm. Ranh giới mới chia người dùng được chấm trên validation thành 3.478 / 4.075 / 4.483 người. |
+| Ứng viên | β ∈ {0 (tức A); 0.1; 0.3; 0.5; 1; 2; 4}, λ = 0 |
+| Cách chọn β cho từng nhóm | dùng **đúng chiến lược R02 chốt** (a, b hoặc c), tính trên người dùng của nhóm, lấy trung bình chỉ số qua 3 seed rồi mới so |
+| Điều kiện dùng B-adapt trên test 2 | chia đôi ngẫu nhiên người dùng validation 20 lần (chọn trên một nửa, chấm trên nửa kia); B-adapt phải hơn B-new (một β cho mọi người, cùng chiến lược) về tiêu chí của chiến lược đó, trung bình dương và dương ở ít nhất 15/20 lần chia |
+| Chuẩn hóa J trong R07 | bằng giá trị của A trên toàn bộ validation, một hằng số chung cho mọi nhóm và mọi lần chia (sửa ngày 13/12/2026 sau khi script báo lỗi chia cho 0 ở một nửa dữ liệu, trước khi in kết quả nào) |
+| Script | `scripts/16_beta_theo_nhom.py`, kết quả ở `results/thi_nghiem_2/r07_beta_theo_nhom/` |
+| β cho từng nhóm (≤ 3 / 4–5 / ≥ 6) | chiến lược a: 0 / 0.1 / 0.3; chiến lược b: 4 / 4 / 4; chiến lược c: 4 / 4 / 4 (`results/thi_nghiem_2/r07_beta_theo_nhom/tom_tat.json`) |
+| Có dùng B-adapt trên test 2 không | chỉ khi R02 chốt chiến lược a (đạt 15/20 lần chia, vừa đủ ngưỡng); với b hoặc c thì không, vì B-adapt trùng B-new |
 
 ## 4. Luật Opinion Mining (R04)
 
