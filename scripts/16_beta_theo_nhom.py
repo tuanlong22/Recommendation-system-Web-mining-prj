@@ -27,9 +27,9 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from aspectrec import cfdata  # noqa: E402
+from aspectrec.pipeline import USER_BOUNDS as BOUNDS  # noqa: E402  ≤ 3 | 4–5 | ≥ 6
+from aspectrec.pipeline import USER_GROUPS as GROUPS  # noqa: E402
 
-BOUNDS = (3, 5)  # ≤ 3 | 4–5 | ≥ 6
-GROUPS = ("≤3", "4–5", "≥6")
 ALPHA = 0.5
 STRATEGIES = ("a", "b", "c")
 N_SPLITS = 20

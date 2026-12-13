@@ -119,6 +119,13 @@ Mã việc bắt đầu bằng R để không trùng với các việc T của p
 
 - **Làm gì:** chạy các biến thể của R04, R06, R07 trên validation để chọn, điền giao thức, commit, rồi chạy test 2 một lần trên Kaggle.
 - **Đầu ra:** `results/thi_nghiem_2/`, bảng cấu hình cuối cùng (công thức điểm, tham số, cách chọn), bảng kết quả test 2 kèm bootstrap, mục mới 5.8 trong báo cáo.
+- **Quy trình chạy (khung đã dựng sẵn):**
+  1. Khi R02, R04, R06, R08 xong, điền hết ô `[CHƯA ĐIỀN]` trong `results/thi_nghiem_2/giao_thuc.md`.
+  2. Chép `results/thi_nghiem_2/tham_so_chot.mau.json` thành `tham_so_chot.json`, điền tham số theo giao thức. Không dùng B-adapt thì xóa mục `B-adapt` và cặp `B-adapt − B-new`.
+  3. Commit giao thức và file tham số. Đây là commit đóng băng.
+  4. Chạy `python scripts/make_notebook.py`. Script chỉ sinh `notebooks/aspectrec_tn2_test2.ipynb` khi giao thức không còn ô trống và cả hai file đã commit; mã commit được nhúng vào notebook.
+  5. Dựng lại gói dữ liệu bằng `scripts/12_prepare_colab.py` từ `main` mới nhất (đúng phiên bản luật đã chốt), tải lên Dataset bản mới, chạy notebook một lần.
+  6. Điền mục 5.8.6 của `bao_cao/05_danh_gia.md`; tạo file chấm 60 lời giải thích cho R09 từ `cham_loi_giai_thich_test2.csv`.
 
 ### R11. So sánh với mô hình học sâu và LLM
 
