@@ -1,0 +1,11 @@
+stage,config,0,1,2
+test1,A,5.0,5.0,5.0
+test1,B,3.0,3.0,3.0
+test1,B@sparse,1.0,2.0,1.0
+test1,E,4.0,4.0,4.0
+test1,E@sparse,2.0,1.0,2.0
+val,A,3.0,3.0,3.0
+val,B,2.0,1.0,1.0
+val,B@sparse,5.0,5.0,5.0
+val,E,1.0,2.0,2.0
+val,E@sparse,4.0,4.0,4.0
