@@ -116,7 +116,53 @@ Có thể sửa ba lỗi đầu bằng luật như đã làm ở mục 4.2, như
 ## 5.7. Giới hạn của phần đánh giá
 
 - **Nhóm thưa có quá ít lượt trúng.** Mọi cấu hình chọn theo NDCG@10 toàn bộ chỉ trúng 1–3 lượt trong top-10, nên ΔNDCG@10 nhóm thưa gần như không kiểm định được. Recall@100 và thứ hạng trung vị là chỉ số chính cho nhóm này.
-- **Một lần chia dữ liệu, một hạt giống ngẫu nhiên.** Kết quả lặp lại được, nhưng mình chưa đo độ dao động khi đổi hạt giống hoặc mốc thời gian.
+- **Một lần chia dữ liệu, một hạt giống ngẫu nhiên.** Kết quả lặp lại được, nhưng mình chưa đo độ dao động khi đổi hạt giống hoặc mốc thời gian. Thí nghiệm 2 đo phần này: độ dao động theo seed ở mục 5.8.2, một mốc thời gian mới ở mục 5.8.6.
 - **Quy tắc chọn tham số chỉ nhìn NDCG@10 toàn bộ.** Mục 5.5 cho thấy quy tắc này chọn β quá nhỏ cho mục tiêu của đề tài. Nên đăng ký trước một quy tắc chọn có tính đến nhóm thưa.
 - **Lưới tham số thô.** γ được chọn ở biên dưới (0,1). Lưới chưa thử γ nhỏ hơn, nên không loại trừ được việc một γ rất nhỏ giúp chút ít.
 - **Không có metadata sản phẩm.** Demo và lời giải thích hiển thị mã ASIN thay vì tên sản phẩm.
+
+## 5.8. Thí nghiệm 2: kiểm chứng trên test 2 (tháng 4/2023)
+
+> Khung mục này dựng trước khi chạy test 2. Chỗ **[CHỜ]** được điền sau khi việc tương ứng xong; số liệu lấy từ `results/thi_nghiem_2/`.
+
+### 5.8.1. Vì sao cần thêm một tập test
+
+Test 1 đã được dùng hai lần (mục 5.2 và mục 5.5), nên mọi lựa chọn làm sau khi xem test 1 không còn được kiểm chứng độc lập. Thí nghiệm 2 dùng một tập test mới, tháng 4/2023, mà chưa ai nhìn. Mọi lựa chọn (cách chọn β, phiên bản luật, biến thể hồ sơ, β theo nhóm người dùng) được làm trên validation cũ và ghi vào giao thức `results/thi_nghiem_2/giao_thuc.md` trước khi chạy test 2 đúng một lần.
+
+Test 2 có 3.206 người dùng được chấm và 7.420 lượt mua mới, trong đó 1.695 lượt vào sản phẩm thưa, 3.578 lượt vào sản phẩm dày, và 2.147 lượt vào sản phẩm chưa từng xuất hiện nên không chấm được (`results/thi_nghiem_2/stats_test2.json`). Dữ liệu tháng 4/2023 bị thu thập thiếu, nên test 2 nhỏ hơn test 1 khoảng 3,5 lần và khoảng tin cậy sẽ rộng hơn. Test 2 dùng để xác nhận hoặc bác bỏ kết luận, không dùng để so con số tuyệt đối với test 1.
+
+### 5.8.2. Độ ổn định theo seed (R03)
+
+**[CHỜ]** Bảng trung bình ± độ lệch chuẩn của A, B, B\*, E, E\* trên validation và test 1 qua 3 seed (`results/thi_nghiem_2/tn2_val/on_dinh_seed_tong_hop.csv`), và nhận xét thứ hạng các cấu hình có đổi giữa các seed không (`thu_hang_theo_seed.csv`).
+
+### 5.8.3. Chọn β: ba chiến lược (R02)
+
+**[CHỜ]** So sánh chọn theo NDCG@10 toàn bộ, theo Recall@100 nhóm thưa và theo mục tiêu kết hợp J (α = 0,5), trên lưới β mở rộng tới 4. Hình β theo các chỉ số.
+
+### 5.8.4. β theo độ thưa của người dùng (R07)
+
+Người dùng được chia thành ba nhóm theo số tương tác trong dữ liệu học: ≤ 3, 4–5 và ≥ 6 (3.478, 4.075 và 4.483 người được chấm trên validation). Với mỗi chiến lược chọn β, nhóm chọn β riêng cho từng nhóm người dùng rồi so với một β chung bằng 20 lần chia đôi người dùng validation: chọn trên một nửa, chấm trên nửa kia (`results/thi_nghiem_2/r07_beta_theo_nhom/`).
+
+| Chiến lược | β cho nhóm ≤ 3 / 4–5 / ≥ 6 | β chung | Số lần β theo nhóm hơn (trên 20) |
+| --- | --- | --- | --- |
+| NDCG@10 toàn bộ | 0 / 0,1 / 0,3 | 0,3 | 15 |
+| Recall@100 nhóm thưa | 4 / 4 / 4 | 4 | 0 |
+| Mục tiêu kết hợp J | 4 / 4 / 4 | 4 | 0 |
+
+β theo nhóm chỉ có ích khi chọn theo NDCG@10 toàn bộ, và mức lợi rất nhỏ (khoảng 1% NDCG@10, vừa chạm ngưỡng đăng ký trước là 15/20 lần chia). Khi mục tiêu là nhóm thưa, mọi nhóm người dùng đều muốn β lớn nhất trong lưới, nên chia nhóm không thêm gì.
+
+Kết quả này đi ngược giả định ban đầu của nhóm là người dùng ít tương tác cần nhiều PPR hơn. Theo NDCG@10 toàn bộ, nhóm ≤ 3 tương tác không được lợi gì từ PPR (NDCG@10 giảm đều từ 0,0081 khi tăng β), còn nhóm ≥ 6 được lợi nhiều nhất (từ 0,0085 lên 0,0093 ở β = 0,3). Mình đoán người dùng có ít tương tác chỉ có vài cạnh trong đồ thị, nên bước đi ngẫu nhiên từ họ nhanh chóng trôi về sản phẩm phổ biến. Ngược lại, nhóm ≥ 6 gần như không trúng sản phẩm thưa khi chỉ dùng LightGCN (Recall@100 nhóm thưa 0,0006), và PPR kéo con số này lên rõ.
+
+Hai quy tắc được sửa trước khi xem kết quả theo nhóm. Một là ranh giới nhóm: ranh giới phân vị 33/67 đăng ký trước bị suy biến vì số tương tác dồn ở 5. Hai là cách chuẩn hóa J: J được chuẩn hóa bằng giá trị của A trên toàn bộ validation, vì trong một nửa dữ liệu A có lúc không trúng sản phẩm thưa nào. Cả hai đều được ghi trong giao thức.
+
+### 5.8.5. Opinion Mining: luật v4 và so sánh với mô hình học sâu (R04, R11)
+
+**[CHỜ]** Bảng phân loại lỗi; F1 theo khía cạnh của v3 và v4 trên tập gold G2 (60 review mới, gán bởi hai người, kappa); so sánh với bản lai và LLM few-shot.
+
+### 5.8.6. Kết quả trên test 2 (R10)
+
+**[CHỜ]** Bảng các cấu hình A, B, B-new, E-new, B-adapt (nếu dùng), PPR và Popularity (`results/thi_nghiem_2/tn2_test/bang_test2.csv`), và bootstrap cho các cặp đăng ký trước: B-new − A, E-new − B-new, B-new − B, B-adapt − B-new (`bootstrap_test2.csv`). Ghi rõ kết luận nào của mục 5.2–5.5 được xác nhận, kết luận nào không.
+
+### 5.8.7. Lời giải thích trên test 2 (R09)
+
+**[CHỜ]** Tỷ lệ đúng cả hai tiêu chí trên 60 lời giải thích mới (sau bộ lọc của R08) và kappa, so với 71,7% của đợt 1.

@@ -91,14 +91,20 @@ def zscore_rows32(M: np.ndarray) -> np.ndarray:
     return np.where(ok, (M - mu) / np.where(ok, sd, 1), 0).astype(np.float32)
 
 
+def _on(x) -> bool:
+    """Trọng số có đóng góp không. Trọng số là số, hoặc mảng theo chỉ số người dùng (β thích ứng)."""
+    return bool(np.any(x)) if isinstance(x, np.ndarray) else bool(x)
+
+
 def grid(components: dict[str, Callable[[np.ndarray], np.ndarray]], combos: dict[str, dict[str, float]],
          data: CFData, batch: int = 512, users=None, log=None) -> dict[str, pd.DataFrame]:
     """Chấm nhiều tổ hợp Score = Σ w·z(thành phần) cùng lúc (mục 7.2).
 
     Mỗi thành phần chỉ được tính và chuẩn hóa z một lần cho mỗi lô người dùng, rồi dùng chung cho mọi tổ hợp.
-    combos: {tên tổ hợp: {tên thành phần: trọng số}}. Trả về {tên tổ hợp: bảng truth kèm rank}.
+    combos: {tên tổ hợp: {tên thành phần: trọng số}}; trọng số là số, hoặc mảng float theo chỉ số người dùng
+    (mỗi người một trọng số, dùng cho β thích ứng). Trả về {tên tổ hợp: bảng truth kèm rank}.
     """
-    need = sorted({c for w in combos.values() for c, x in w.items() if x})
+    need = sorted({c for w in combos.values() for c, x in w.items() if _on(x)})
     missing = set(need) - set(components)
     if missing:
         raise KeyError(f"thiếu thành phần: {sorted(missing)}")
@@ -116,7 +122,9 @@ def grid(components: dict[str, Callable[[np.ndarray], np.ndarray]], combos: dict
         for name, w in combos.items():
             fused = np.zeros((len(ub), data.n_items), dtype=np.float32)
             for c, x in w.items():
-                if x:
+                if isinstance(x, np.ndarray):
+                    fused += np.asarray(x, dtype=np.float32)[ub][:, None] * z[c]
+                elif x:
                     fused += np.float32(x) * z[c]
             rk.rank_batch(fused, ub, out[name])
         if log:

@@ -25,6 +25,8 @@ CONFIGS = ("A", "B", "C", "D", "D'", "E")
 REFS = ("PPR", "ASPECT", "QUALITY")
 PAIRS = (("E", "A"), ("D", "D'"), ("C", "B"), ("B", "A"), ("D", "A"), ("D'", "A"))
 REPORT_METRICS = ("ndcg@10", "recall@20", "recall@100", "median_best_rank", "hits@10")
+USER_BOUNDS = (3, 5)  # nhóm người dùng theo số tương tác trong dữ liệu học: ≤ 3 | 4–5 | ≥ 6 (R07)
+USER_GROUPS = ("≤3", "4–5", "≥6")
 
 
 def ppr_key(lam: float) -> str:
@@ -146,14 +148,37 @@ def params_of(best: pd.DataFrame) -> dict[str, dict]:
     return out
 
 
-def table_from_params(params: dict[str, dict]) -> pd.DataFrame:
-    """Dựng lại bảng tổ hợp từ tham số đã chọn (dùng ở giai đoạn test)."""
+def user_groups(data: CFData, bounds=USER_BOUNDS) -> np.ndarray:
+    """Nhãn nhóm của từng người dùng (theo chỉ số) theo số sản phẩm đã tương tác trong dữ liệu học."""
+    n = np.diff(data.seen_indptr)
+    return np.array(USER_GROUPS, dtype=object)[np.digitize(n, [bounds[0] + 0.5, bounds[1] + 0.5])]
+
+
+def adaptive_beta(data: CFData, beta_by_group: dict[str, float], bounds=USER_BOUNDS) -> np.ndarray:
+    """Mảng β theo chỉ số người dùng: mỗi người nhận β của nhóm mình (B-adapt, R07)."""
+    missing = set(USER_GROUPS) - set(beta_by_group)
+    if missing:
+        raise ValueError(f"beta_by_group thiếu nhóm {sorted(missing)}")
+    lut = {g: float(beta_by_group[g]) for g in USER_GROUPS}
+    return np.array([lut[g] for g in user_groups(data, bounds)], dtype=np.float32)
+
+
+def table_from_params(params: dict[str, dict], data: CFData | None = None) -> pd.DataFrame:
+    """Dựng lại bảng tổ hợp từ tham số đã chọn (dùng ở giai đoạn test).
+
+    Mỗi mục có thể ghi rõ "config" (A, B, C, D, D', E, PPR); không có thì lấy phần tên trước "@".
+    "beta_by_group" ({nhóm: β}, kèm "bounds" nếu khác mặc định) cho β thích ứng theo nhóm người dùng; cần data.
+    """
     rows = []
     for name, p in params.items():
-        cfg = name.split("@")[0]
+        cfg = p.get("config") or name.split("@")[0]
         b, g, lam, k = (p.get(x) for x in ("beta", "gamma", "lam", "k"))
         w = {"lgcn": 1.0} if cfg in CONFIGS else {}
-        if b is not None:
+        if p.get("beta_by_group") is not None:
+            if data is None:
+                raise ValueError(f"{name}: β thích ứng cần data để biết nhóm của từng người dùng")
+            w[ppr_key(lam)] = adaptive_beta(data, p["beta_by_group"], tuple(p.get("bounds", USER_BOUNDS)))
+        elif b is not None:
             w[ppr_key(lam)] = b
         if g is not None:
             w[("quality_k" if cfg == "D'" else "aspect_k") + f"{k:g}"] = g

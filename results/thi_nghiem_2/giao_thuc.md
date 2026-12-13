@@ -75,6 +75,9 @@ Ghi α và công thức **trước** khi tính trên validation.
 
 ## 8. Chạy test 2 (R10)
 
+> **Ghi nhận sự cố (13/12/2026).** Khi giả lập notebook test 2 trên máy để kiểm tra code (LightGCN dùng embedding ngẫu nhiên), bộ giả lập đọc nhầm tập test 2 thật. Người chạy giả lập đã thấy chỉ số của Popularity trên test 2 và mức trùng top-20 giữa PPR và Popularity trên 100 người dùng; dòng độ chính xác của PPR có trong đầu ra nhưng không được đọc. Không tham số nào được chọn từ các số này: Popularity không có tham số, λ của PPR đã cố định. Đầu ra giả lập đã bị xóa, không có số nào được ghi vào `results/`. Từ nay bộ giả lập thay test 2 bằng dữ liệu giả.
+
+
 | Mục | Giá trị |
 | --- | --- |
 | Cấu hình chạy | A, B, B-new, E-new, B-adapt (nếu có), PPR, Popularity |
