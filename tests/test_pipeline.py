@@ -78,3 +78,37 @@ def test_demo_export_is_valid(world, tmp_path):
     assert errors == []
     ex = P.explanation_sample(tmp_path / "x.csv", recs, sd, n=5)
     assert len(ex) <= 5 and (tmp_path / "x.csv").exists()
+
+
+def test_user_groups_follow_bounds():
+    rows = []
+    for u, n in (("a", 1), ("b", 3), ("c", 4), ("d", 5), ("e", 6), ("f", 9)):
+        rows += [(u, f"{u}{t}", 1672531200000 + t, 5) for t in range(n)]
+    learn = pd.DataFrame(rows, columns=["user_id", "parent_asin", "timestamp", "rating"])
+    target = pd.DataFrame([("a", "a0", 1675000000000, 5)], columns=learn.columns)
+    data = cfdata.build(learn, target, "test")
+    got = dict(zip(data.users, P.user_groups(data), strict=True))
+    assert got == {"a": "≤3", "b": "≤3", "c": "4–5", "d": "4–5", "e": "≥6", "f": "≥6"}
+    beta = dict(zip(data.users, P.adaptive_beta(data, {"≤3": 0.0, "4–5": 0.5, "≥6": 2.0}), strict=True))
+    assert beta == {"a": 0.0, "b": 0.0, "c": 0.5, "d": 0.5, "e": 2.0, "f": 2.0}
+    with pytest.raises(ValueError):
+        P.adaptive_beta(data, {"≤3": 0.0})
+
+
+def test_adaptive_beta_matches_scalar_when_constant(world):
+    data, _, _, _, comps = world
+    params = {
+        "B-new": {"config": "B", "beta": 1.0, "lam": 0.0},
+        "B-adapt": {"config": "B", "lam": 0.0, "beta_by_group": {"≤3": 1.0, "4–5": 1.0, "≥6": 1.0}},
+        "B-adapt-0": {"config": "B", "lam": 0.0, "beta_by_group": {"≤3": 0.0, "4–5": 0.0, "≥6": 0.0}},
+        "A": {"config": "A"},
+    }
+    tab = P.table_from_params(params, data=data)
+    assert tab.set_index("combo").loc["B-new", "weights"] == {"lgcn": 1.0, "ppr_l0": 1.0}
+    res, _ = P.run_grid(data, comps, tab, batch=16, log=None)
+    r = res.set_index("combo")
+    cols = ["ndcg@10 all", "recall@100 all"]
+    assert (r.loc["B-adapt", cols] == r.loc["B-new", cols]).all()
+    assert (r.loc["B-adapt-0", cols] == r.loc["A", cols]).all()
+    with pytest.raises(ValueError):
+        P.table_from_params({"B-adapt": params["B-adapt"]})

@@ -728,3 +728,202 @@ nb3 = {**nb, "cells": tn2}
 Path("notebooks/aspectrec_tn2_validation.ipynb").write_text(json.dumps(nb3, ensure_ascii=False, indent=1),
                                                             encoding="utf-8")
 print("ok thí nghiệm 2 validation", len(tn2))
+
+# ======================================================================================
+# Thí nghiệm 2, chạy test 2 một lần (R10). Chỉ sinh khi giao thức đã đóng băng.
+# ======================================================================================
+import os  # noqa: E402
+import subprocess  # noqa: E402
+
+TN2_DIR = Path("results/thi_nghiem_2")
+TN2_PARAMS = Path(os.environ.get("TN2_PARAMS", TN2_DIR / "tham_so_chot.json"))
+TN2_DRAFT_OUT = os.environ.get("TN2_DRAFT_OUT")  # chỉ để giả lập: ghi bản nháp ra chỗ khác, notebook tự chặn trên Kaggle
+REQUIRED = ("A", "B", "B-new", "E-new", "PPR")
+
+
+def check_params(p: dict) -> list[str]:
+    errs = []
+    cfgs = p.get("configs", {})
+    errs += [f"configs thiếu {c}" for c in REQUIRED if c not in cfgs]
+    for name, c in cfgs.items():
+        errs += [f"configs.{name}.{k} chưa điền" for k, v in c.items() if v is None]
+        errs += [f"configs.{name}.beta_by_group.{g} chưa điền" for g, v in (c.get("beta_by_group") or {}).items()
+                 if v is None]
+    names = set(cfgs) | {"POP"}
+    errs += [f"cặp {x} − {y} có cấu hình không tồn tại" for x, y in p.get("pairs", []) if x not in names or y not in names]
+    if p.get("profile_variant", "goc") != "goc":
+        errs.append(f"biến thể hồ sơ {p['profile_variant']!r} chưa có code: thêm vào stageio rồi sửa generator")
+    if p.get("explain_model") not in cfgs:
+        errs.append("explain_model phải là một cấu hình trong configs")
+    if any(v is None for v in p.get("lightgcn", {}).values()) or "lightgcn" not in p:
+        errs.append("lightgcn chưa điền đủ")
+    return errs
+
+
+def frozen_info() -> dict:
+    """Kiểm tra giao thức đã đóng băng: không còn ô trống, giao thức và tham số đã commit, không sửa dở."""
+    proto = (TN2_DIR / "giao_thuc.md").read_text(encoding="utf-8")
+    errs = ["giao_thuc.md còn ô [CHƯA ĐIỀN]"] if "[CHƯA ĐIỀN]" in proto else []
+    files = [str(TN2_DIR / "giao_thuc.md"), str(TN2_PARAMS)]
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", *files], capture_output=True, text=True).stdout
+    if dirty.strip():
+        errs.append("giao_thuc.md hoặc tham_so_chot.json chưa commit:\n" + dirty)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    return {"errors": errs, "commit": head}
+
+
+if not TN2_PARAMS.exists():
+    print(f"Chưa có {TN2_PARAMS}: bỏ qua notebook test 2 (R10 tạo file này từ tham_so_chot.mau.json)")
+else:
+    TP = json.loads(TN2_PARAMS.read_text(encoding="utf-8"))
+    TP = {k: v for k, v in TP.items() if not k.startswith("_")}
+    perr = check_params(TP)
+    if perr:
+        raise SystemExit("Tham số test 2 chưa hợp lệ:\n- " + "\n- ".join(perr))
+    fz = frozen_info()
+    if fz["errors"] and not TN2_DRAFT_OUT:
+        raise SystemExit("Chưa sinh notebook test 2 vì giao thức chưa đóng băng:\n- " + "\n- ".join(fz["errors"]))
+    FROZEN = {"draft": bool(TN2_DRAFT_OUT), "commit": fz["commit"], "params": TP,
+              "created": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds")}
+    FROZEN_SRC = json.dumps(FROZEN, ensure_ascii=False, indent=1)
+    t2 = [
+md("""
+# AspectRec, thí nghiệm 2: chạy test 2 (tháng 4/2023), **một lần duy nhất**
+
+Notebook này được sinh sau khi giao thức `results/thi_nghiem_2/giao_thuc.md` đã đóng băng. Mọi tham số được nhúng sẵn và ghi kèm mã commit của giao thức. **Không sửa tham số trong notebook, không chạy lại để "thử".** Nếu một ô báo lỗi, gửi lại thông báo lỗi; chỉ chạy lại khi lỗi nằm ở hạ tầng (mất GPU, hết giờ), không phải vì kết quả.
+
+Notebook làm các việc sau:
+1. Học LightGCN trên train + val + test (đến 31/3/2023) với cấu hình đã chốt; chạy Popularity.
+2. Chấm A, B, B-new, E-new, B-adapt (nếu có), PPR trên test 2; bootstrap các cặp đã đăng ký trước.
+3. Đo mức trùng top-20 với Popularity, xuất 60 lời giải thích cho R09.
+
+**Cách chạy trên Kaggle:** *File → Import Notebook*, chọn file này. *Add Input*: Dataset `aspectrec_colab` bản có `stage_test2` và đúng phiên bản luật đã chốt. *GPU T4 x2*. *Save Version → Save & Run All (Commit)*. Chạy xong tải `tn2_test_gui_lai.zip` và `REPORT_TN2_TEST.md` ở tab *Output*.
+"""),
+cells[1], cells[2], cells[3], cells[4],
+code("""
+# ===== Tham số đã đóng băng (nhúng sẵn) và các kiểm tra trước khi chạm vào test 2 =====
+import numpy as np
+import pandas as pd
+from aspectrec import cfdata, stageio
+from aspectrec import evaluate as E
+from aspectrec import pipeline as P
+pd.set_option("display.width", 220)
+
+FROZEN = json.loads(r'''""" + FROZEN_SRC + """''')
+if FROZEN["draft"] and not os.environ.get("ASPECTREC_SIM"):
+    raise RuntimeError("Đây là BẢN NHÁP để giả lập, không được chạy trên dữ liệu thật. Sinh lại notebook sau khi "
+                       "giao thức đã đóng băng.")
+TP = FROZEN["params"]
+if not hasattr(P, "adaptive_beta"):
+    raise RuntimeError("Gói dữ liệu chứa mã nguồn cũ (chưa có β thích ứng): dựng lại gói bằng "
+                       "scripts/12_prepare_colab.py từ nhánh main mới nhất rồi tải lên Dataset bản mới.")
+if manifest.get("lexicon_version") != TP["lexicon_version"]:
+    raise RuntimeError(f"Gói dữ liệu dùng luật {manifest.get('lexicon_version')}, giao thức chốt "
+                       f"{TP['lexicon_version']}: dựng lại gói bằng scripts/12_prepare_colab.py")
+need2 = [f"{DATA}/interactions_test2.csv.gz"] + [f"{DATA}/stage_test2/{f}" for f in
+         ("user_aspect.csv.gz", "item_aspect.csv.gz", "review_aspects.csv.gz")]
+miss = [f for f in need2 if not os.path.exists(f)]
+if miss:
+    raise FileNotFoundError(f"Gói dữ liệu thiếu phần test 2: {miss}. Dùng gói dựng sau khi chạy scripts/15.")
+OUT = f"{RUNS}/tn2_test"
+os.makedirs(OUT, exist_ok=True)
+print("Giao thức đóng băng ở commit", FROZEN["commit"], "| sinh lúc", FROZEN["created"])
+print("Cấu hình:", json.dumps(TP["configs"], ensure_ascii=False))
+
+def run11(name, args, stage):
+    out = f"{RUNS}/{name}"
+    if os.path.exists(f"{out}/summary.csv"):
+        print("Đã có, bỏ qua:", name)
+        return out
+    print("=" * 25, name, "=" * 25)
+    sh(f'python scripts/11_train_cf.py "{DATA}" --stage {stage} {args} --out "{out}"')
+    return out
+"""),
+code("""
+T1 = time.time()
+L = TP["lightgcn"]
+lg = run11("lgcn_test2", f"--model lightgcn --dim {L['dim']} --layers {L['layers']} --lr {L['lr']} --reg {L['reg']} "
+                         f"--batch {L['batch']} --seed {L['seed']} --epochs {L['epochs']} --no-early-stop", "test2")
+pop = run11("pop_test2", "--model pop", "test2")
+data = cfdata.load(DATA, "test2")
+asp = stageio.load(f"{DATA}/stage_test2", data)
+print(json.dumps(data.info, ensure_ascii=False, default=int))
+cfgs = TP["configs"]
+lams = tuple(sorted({0.0} | {c["lam"] for c in cfgs.values() if c.get("lam") is not None}))
+ks = tuple(sorted({c["k"] for c in cfgs.values() if c.get("k") is not None})) or (3,)
+comps = P.components(data, P.load_embeddings(lg, data), asp, lams=lams, ks=ks)
+tab = P.table_from_params(cfgs, data=data)
+res, pu = P.run_grid(data, comps, tab, log=print)
+pu_pop = pd.read_csv(f"{pop}/per_user.csv.gz")
+table = pd.concat([pd.DataFrame([{"combo": "POP", "config": "POP", **P._wide(pd.read_csv(f"{pop}/summary.csv"))}]),
+                   res], ignore_index=True)
+table.to_csv(f"{OUT}/bang_test2.csv", index=False)
+per_model = {**pu, "POP": pu_pop}
+pd.concat([d.assign(combo=c) for c, d in per_model.items()]).to_csv(f"{OUT}/per_user_test2.csv.gz", index=False)
+boot = P.bootstrap(per_model, pairs=[tuple(x) for x in TP["pairs"]],
+                   metric_names=("ndcg@10", "recall@20", "recall@100"))
+boot.to_csv(f"{OUT}/bootstrap_test2.csv", index=False)
+COLS = ["combo", "ndcg@10 all", "recall@20 all", "recall@100 all", "ndcg@10 sparse", "recall@100 sparse",
+        "hits@10 sparse", "median_best_rank sparse", "ndcg@10 dense", "recall@100 dense"]
+display(table[[c for c in COLS if c in table.columns]].round(4))
+display(boot.round(5))
+print(f"Chấm test 2 xong sau {(time.time() - T1) / 60:.0f} phút")
+"""),
+code("""
+# ===== Trùng top-20 với Popularity, 60 lời giải thích cho R09 =====
+rng = np.random.default_rng(0)
+us = rng.choice(data.eval_users, size=min(2000, len(data.eval_users)), replace=False)
+popf = E.popularity_scores(data)
+overlap = {"LightGCN": P.topk_overlap(comps["lgcn"], popf, data, us)}
+for lam in lams:
+    overlap[f"PPR λ={lam:g}"] = P.topk_overlap(comps[P.ppr_key(lam)], popf, data, us)
+json.dump(overlap, open(f"{OUT}/trung_top20_pop.json", "w"), indent=2, ensure_ascii=False)
+print("Trùng top-20 với Popularity:", {k: round(v, 3) for k, v in overlap.items()})
+em = TP["explain_model"]
+w_em = tab.set_index("combo").loc[em, "weights"]
+users_ex = P.demo_users(data, 300)
+recs = P.demo_recs(data, comps, {em: w_em}, users_ex)
+ex = P.explanation_sample(f"{OUT}/cham_loi_giai_thich_test2.csv", recs, f"{DATA}/stage_test2", model=em,
+                          n=TP["n_explanations"])
+print(f"Đã lấy {len(ex)} lời giải thích của {em} để chấm (R09)")
+"""),
+code("""
+R = [f"# AspectRec, thí nghiệm 2: TEST 2 · {time.strftime('%Y-%m-%d %H:%M')}",
+     f"Giao thức đóng băng ở commit {FROZEN['commit']} · gói dữ liệu {manifest['created']} · luật "
+     f"{manifest['lexicon_version']} · GPU {GPU} · PPR {comps['ppr_l0'].backend} · "
+     f"tổng {(time.time() - T_START) / 60:.0f} phút",
+     "Dữ liệu: " + json.dumps(data.info, ensure_ascii=False, default=int),
+     "\\n### Bảng test 2\\n" + table[[c for c in COLS if c in table.columns]].round(4).to_string(index=False),
+     "\\n### Bootstrap (1.000 lần, theo người dùng; các cặp đăng ký trước)\\n" + boot.round(5).to_string(index=False),
+     "\\nTrùng top-20 với Popularity: " + json.dumps({k: round(v, 3) for k, v in overlap.items()}, ensure_ascii=False),
+     f"Lời giải thích để chấm: {len(ex)}"]
+report = "\\n".join(R)
+open(f"{OUT}/REPORT_TN2_TEST.md", "w", encoding="utf-8").write(report)
+json.dump(FROZEN, open(f"{OUT}/tham_so_da_dong_bang.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+for f, name in ((f"{lg}/run.json", "run_lgcn_test2.json"), (f"{pop}/summary.csv", "pop_test2_summary.csv")):
+    if os.path.exists(f):
+        shutil.copy(f, f"{OUT}/{name}")
+out_zip = f"{RUNS}/tn2_test_gui_lai.zip"
+with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in glob.glob(f"{OUT}/*"):
+        z.write(f, os.path.basename(f))
+print(report)
+print(f"\\nĐã đóng gói: {out_zip} ({os.path.getsize(out_zip) / 1e6:.1f} MB)")
+if ON_KAGGLE:
+    shutil.copy(out_zip, f"{KAGGLE_OUT}/tn2_test_gui_lai.zip")
+    shutil.copy(f"{OUT}/REPORT_TN2_TEST.md", f"{KAGGLE_OUT}/REPORT_TN2_TEST.md")
+    from IPython.display import FileLink, display as show
+    os.chdir(KAGGLE_OUT)
+    show(FileLink("tn2_test_gui_lai.zip"))
+else:
+    try:
+        from google.colab import files as colab_files
+        colab_files.download(out_zip)
+    except Exception as e:
+        print("Không tự tải được (", e, "): lấy file trên Drive, thư mục aspectrec/runs/.")
+"""),
+    ]
+    nb4 = {**nb, "cells": t2}
+    dest = Path(TN2_DRAFT_OUT) if TN2_DRAFT_OUT else Path("notebooks/aspectrec_tn2_test2.ipynb")
+    dest.write_text(json.dumps(nb4, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("ok test 2", "(BẢN NHÁP)" if TN2_DRAFT_OUT else "", dest, len(t2))

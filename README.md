@@ -39,12 +39,14 @@ scripts/              # chạy theo thứ tự số
   13_explanations.py  #   tạo file chấm 30 lời giải thích, tính tỷ lệ đúng và kappa (mục 8.4)
   14_figures.py       #   vẽ Hình 1–3 từ results/
   15_make_test2.py    #   dựng tập test 2 (tháng 4/2023) cho thí nghiệm 2
+  16_beta_theo_nhom.py  # β theo nhóm người dùng trên validation (R07)
   make_notebook.py    #   sinh các notebook (sửa ở đây, đừng sửa notebook bằng tay)
   check_huliu.py      #   kiểm tra nhanh bộ gold Hu & Liu và Opinion Lexicon
 notebooks/
   aspectrec_pipeline.ipynb  # chạy toàn bộ phần gợi ý trên Kaggle/Colab (baseline -> PPR, gộp điểm -> test, demo)
   aspectrec_bo_sung.ipynb   # phân tích bổ sung trên test
   aspectrec_tn2_validation.ipynb  # thí nghiệm 2: 3 seed LightGCN, lưới β mở rộng, độ ổn định trên test 1
+  aspectrec_tn2_test2.ipynb       # thí nghiệm 2: chạy test 2 một lần; chỉ được sinh sau khi giao thức đóng băng
 tests/                # unit test + smoke test demo
 tools/                # chạy test và demo trên máy có Windows Application Control
 
