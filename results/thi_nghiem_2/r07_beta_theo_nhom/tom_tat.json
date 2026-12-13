@@ -1,0 +1,62 @@
+{
+  "nhom": {
+    "≤3": "≤ 3",
+    "4–5": "4–5",
+    "≥6": "≥ 6"
+  },
+  "alpha": 0.5,
+  "chuan_hoa_A": {
+    "ndcg@10 all": 0.00847926762230497,
+    "ndcg@10 dense": 0.017114058647584682,
+    "recall@100 sparse": 0.004660933175168051,
+    "recall@100 all": 0.04863015222170451
+  },
+  "betas": [
+    0.0,
+    0.1,
+    0.3,
+    0.5,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "so_seed": 3,
+  "ket_qua": {
+    "a": {
+      "beta_theo_nhom": {
+        "≤3": 0.0,
+        "4–5": 0.1,
+        "≥6": 0.3
+      },
+      "beta_mot": 0.3,
+      "chenh_trung_binh": 9.650529162221009e-05,
+      "so_lan_duong": 15,
+      "so_lan_chia": 20,
+      "dat_dieu_kien": true
+    },
+    "b": {
+      "beta_theo_nhom": {
+        "≤3": 4.0,
+        "4–5": 4.0,
+        "≥6": 4.0
+      },
+      "beta_mot": 4.0,
+      "chenh_trung_binh": -5.8095669231929874e-05,
+      "so_lan_duong": 0,
+      "so_lan_chia": 20,
+      "dat_dieu_kien": false
+    },
+    "c": {
+      "beta_theo_nhom": {
+        "≤3": 4.0,
+        "4–5": 4.0,
+        "≥6": 4.0
+      },
+      "beta_mot": 4.0,
+      "chenh_trung_binh": -0.02264391437681017,
+      "so_lan_duong": 0,
+      "so_lan_chia": 20,
+      "dat_dieu_kien": false
+    }
+  }
+}
