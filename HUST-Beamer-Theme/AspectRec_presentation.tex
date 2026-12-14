@@ -1,0 +1,143 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[
+  color=red,
+  font=lato,
+  titlefont=avantgarde,
+  footerlogo=hust,
+  bar=thin,
+  titlepage=cover,
+  sectionpage=panel,
+  numbering=fraction,
+  progressbar=on,
+  headerright=pagenumber,
+  framebg=off,
+  footermeta=on,
+  lang=vi,
+  address={Hà Nội}
+]{HUST}
+
+\title[AspectRec]{Hệ thống gợi ý sản phẩm ít tương tác}
+\subtitle{Kết hợp LightGCN, Personalized PageRank và Opinion Mining}
+\author[Nhóm AspectRec]{Nhóm thực hiện: Linh, Trang, Sơn, Dương, Long}
+\institute{Đại học Bách khoa Hà Nội}
+\date{\today}
+
+\newcommand{\todo}[1]{{\color{HUSTRed}\bfseries [CẦN BỔ SUNG: #1]}}
+
+\begin{document}
+
+\hustsetup{slogantext={}}
+\begin{frame}[plain,noframenumbering]
+  \titlepage
+\end{frame}
+
+\begin{frame}[noprogressbar]{Nội dung chính}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{enumerate}
+        \item Bài toán
+        \item Motivation
+        \item Baseline
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{enumerate}
+        \setcounter{enumi}{3}
+        \item Phương pháp đề xuất
+        \item Đánh giá
+        \item Demo
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section{Bài toán}
+\begin{frame}{Bài toán và phạm vi}
+  \begin{itemize}
+    \item Bối cảnh và động lực: \todo{tóm tắt bài toán gợi ý sản phẩm ít tương tác}
+    \item Dữ liệu và phạm vi nghiên cứu: \todo{nguồn dữ liệu, đối tượng, mốc thời gian}
+    \item Câu hỏi nghiên cứu: \todo{RQ1--RQ4}
+  \end{itemize}
+\end{frame}
+
+\section{Motivation}
+\begin{frame}{Động lực và khoảng trống}
+  \begin{itemize}
+    \item Thách thức của sản phẩm thưa: \todo{đưa số liệu có nguồn trong results/}
+    \item Hạn chế của các hướng hiện có: \todo{nêu khoảng trống nghiên cứu}
+    \item Mục tiêu và đóng góp: \todo{tóm tắt đóng góp của AspectRec}
+  \end{itemize}
+\end{frame}
+
+\section{Baseline}
+\begin{frame}{Các baseline}
+  \begin{itemize}
+    \item Popularity: \todo{mô tả ngắn}
+    \item BPR-MF: \todo{mô tả ngắn}
+    \item LightGCN: \todo{mô tả ngắn}
+  \end{itemize}
+  \todo{thêm bảng kết quả baseline và nguồn results/}
+\end{frame}
+
+\section{Phương pháp đề xuất}
+\begin{frame}{Kiến trúc AspectRec}
+  \centering
+  \todo{thêm sơ đồ LightGCN + Personalized PageRank + hồ sơ khía cạnh}
+\end{frame}
+
+\begin{frame}{Opinion Mining, gộp điểm và lời giải thích}
+  \begin{itemize}
+    \item Opinion Mining: \todo{11 khía cạnh, luật và chất lượng trích xuất}
+    \item Personalized PageRank và hồ sơ khía cạnh: \todo{mô tả tín hiệu}
+    \item Gộp điểm: \todo{công thức và tham số đã chốt trên validation}
+    \item Lời giải thích: \todo{cách chọn câu bằng chứng}
+  \end{itemize}
+\end{frame}
+
+\section{Đánh giá}
+\begin{frame}{Thiết lập và kết quả}
+  \begin{itemize}
+    \item Thiết lập thực nghiệm: \todo{chia dữ liệu, chỉ số, baseline}
+    \item Kết quả chính: \todo{thêm bảng/hình, dẫn nguồn results/}
+    \item Trả lời giả thuyết và câu hỏi nghiên cứu: \todo{tóm tắt kết luận}
+    \item Giới hạn: \todo{nêu các giới hạn chính}
+  \end{itemize}
+\end{frame}
+
+\section{Demo}
+\begin{frame}{Demo AspectRec}
+  \begin{itemize}
+    \item Quy trình sử dụng: \todo{mô tả thao tác demo}
+    \item Gợi ý và lời giải thích: \todo{thêm ảnh chụp màn hình}
+    \item Link demo / repository: \todo{điền link khi sẵn sàng}
+  \end{itemize}
+\end{frame}
+
+\section*{Phân công}
+\begin{frame}{Phân công và đóng góp}
+  \begin{itemize}
+    \item Linh: \todo{cập nhật theo bảng giao việc}
+    \item Trang: \todo{cập nhật theo bảng giao việc}
+    \item Sơn: \todo{cập nhật theo bảng giao việc}
+    \item Dương: \todo{cập nhật theo bảng giao việc}
+    \item Long: \todo{cập nhật theo bảng giao việc}
+  \end{itemize}
+\end{frame}
+
+\section*{Tài liệu tham khảo}
+\begin{frame}[allowframebreaks]{Tài liệu tham khảo}
+  \begin{thebibliography}{99}
+    \bibitem{ref1}\todo{bổ sung tài liệu và trích dẫn theo chuẩn thống nhất}
+  \end{thebibliography}
+\end{frame}
+
+\begin{hustdarkframe}
+  \centering
+  \vspace*{0.2\paperheight}
+  {\Huge\bfseries\color{white} CẢM ƠN!\par}
+  \vspace{1em}
+  {\large\color{white!85} Hỏi đáp\par}
+\end{hustdarkframe}
+
+\end{document}
