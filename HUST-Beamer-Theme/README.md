@@ -5,7 +5,7 @@ references, and the AspectRec progress deck.
 
 ## Files
 
-- `AspectRec_presentation.tex`: 16:9 English deck with exactly five slides:
+- `checkpoint_presentation.tex`: 16:9 English deck with exactly five slides:
   title and goal, problem and RQs, approach, current results, next steps.
 - `beamerthemeHUST.sty` and the four HUST theme `.sty` files: theme implementation.
 - `hust-core.sty`: theme options, brand colors, and layout helpers.
@@ -21,11 +21,11 @@ and optional academic setup files have been removed from this project copy.
 Compile from this directory with LuaLaTeX:
 
 ```bash
-latexmk -lualatex AspectRec_presentation.tex
+latexmk -lualatex checkpoint_presentation.tex
 ```
 
 The deck is configured for the red theme and 16:9 ratio. The common theme
-implementation remains modular; use the options in `AspectRec_presentation.tex`
+implementation remains modular; use the options in `checkpoint_presentation.tex`
 as the maintained project configuration.
 
 ## Editing the deck
