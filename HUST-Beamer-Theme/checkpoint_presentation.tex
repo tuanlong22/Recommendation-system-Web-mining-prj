@@ -1,0 +1,248 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[
+  color=red,
+  font=lato,
+  titlefont=avantgarde,
+  footerlogo=hust,
+  bar=thin,
+  titlepage=cover,
+  sectionpage=none,   % no automatic section slides: the deck has exactly 5 frames
+  numbering=fraction,
+  progressbar=on,
+  headerright=pagenumber,
+  framebg=off,
+  footermeta=on,
+  lang=en,
+  address={Hanoi}
+]{HUST}
+
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+% Every result on these slides comes from a file in ../results/ (see the source line on each slide).
+% Official English title: BaoCao_TienDo_Nhom7.pdf (progress report submitted by the group).
+\title[AspectRec]{Graph-Based Recommendation for Long-Tail Products with Lexicon-Based Opinion Mining and Aspect-Level Explanations}
+\author[Nhóm 7]{Nhóm 7}
+\date{\today}
+
+% Cover: the theme's own cover background, HUST logo and margins, laid out as
+% four blocks (course, title, group, members). The ring of dots leaves the left
+% side free only up to ~40% of the page width above 24% and below 72% of the page
+% height, so the wide blocks (title, members) sit between those two heights.
+\newcommand{\memberblock}[1]{%
+  \renewcommand{\arraystretch}{1.25}%
+  \begin{tabular}{@{}l@{\hspace{0.9em}}>{\color{hustblack!65}}l@{}}#1\end{tabular}}
+\makeatletter
+\newcommand{\aspectreccover}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[inner sep=0pt, outer sep=0pt] at (current page.center)
+      {\includegraphics[width=\paperwidth,height=\paperheight]{bg-cover-red-169.png}};
+    % Logo: theme position, 80% of the theme's cover logo height
+    \node[inner sep=0pt, outer sep=0pt, anchor=north west] (logo)
+      at ([xshift=\hust@fW{coverLogoX}, yshift=-\hust@fH{coverLogoY}] current page.north west)
+      {\hustlogo[height=0.8\hust@fH{coverLogoH}, layout=\hust@logolayout]};
+    % Block 1: course
+    \node[inner sep=0pt, anchor=north west, font=\small\bfseries, text=hustblack!75] (course)
+      at ([xshift=\hust@fW{coverLogoX}, yshift=-0.175\paperheight] current page.north west)
+      {{\color{hustmain}\rule[-0.25ex]{2.2pt}{2.2ex}}\hspace{5pt}Web Mining};
+    % Block 2: official title (same text as \title, fixed line breaks; title case
+    % instead of capitals so the long title stays readable on three lines)
+    \node[inner sep=0pt, anchor=north west, text width=0.78\paperwidth, align=left] (title)
+      at ([yshift=-0.04\paperheight] course.south west)
+      {\usebeamerfont{title}\color{hustcover}\hyphenpenalty=10000\exhyphenpenalty=10000%
+       Graph-Based Recommendation for Long-Tail\\
+       Products with Lexicon-Based Opinion Mining\\
+       and Aspect-Level Explanations\par};
+    \draw[hustmain, line width=1.2pt]
+      ([yshift=-0.045\paperheight] title.south west) -- ++(0.07\paperwidth,0) coordinate (rule);
+    % Block 3: group
+    \node[inner sep=0pt, anchor=north west, font=\normalsize\bfseries, text=hustaccent] (group)
+      at ([yshift=-0.045\paperheight] rule -| title.west) {Nhóm 7};
+    % Block 4: members, two columns read top to bottom
+    \node[inner sep=0pt, anchor=north west, font=\small, text=hustblack] (m1)
+      at ([yshift=-0.03\paperheight] group.south west)
+      {\memberblock{Nguyễn Đình Tuấn Long & 20262104M \\
+                    Nguyễn Thị Nhã Linh   & 20261262M \\
+                    Nguyễn Minh Dương     & 20262106M \\}};
+    \node[inner sep=0pt, anchor=north west, font=\small, text=hustblack]
+      at ([xshift=0.045\paperwidth] m1.north east)
+      {\memberblock{Đào Mai Sơn              & 20262113M \\
+                    Nguyễn Lương Quỳnh Trang & 20252761M \\}};
+  \end{tikzpicture}}
+\makeatother
+
+% Local helpers (no new theme elements)
+\newcommand{\rqline}[2]{%
+  \begin{tikzpicture}[baseline=(t.base)]
+    \node[fill=hustmain, text=white, font=\scriptsize\bfseries, inner sep=2.5pt, rounded corners=1.5pt] (t) {#1};
+  \end{tikzpicture}\hspace{0.5em}{\small #2}\par\vspace{0.75em}}
+\newcommand{\databar}[1]{{\color{hustmain}\rule{#1cm}{1.1ex}}}
+
+\begin{document}
+
+\hustsetup{slogantext={}}
+
+% ---------------------------------------------------------------- 1. Cover
+\begin{frame}[plain]
+  \aspectreccover
+\end{frame}
+
+% ---------------------------------------------------------------- 2. Problem and RQs
+% Source (not shown on the slide): 42,939 users, 87,521 items, 85% sparse items =
+% results/thi_nghiem_2/stats_test2.json (learning data up to 31 Mar 2023) ·
+% RQs: docs/DE_XUAT_BTL_AspectRec.md §2.2, BaoCao_TienDo_Nhom7.pdf §1
+\section{Problem}
+\begin{frame}[c]{Problem and research questions}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.38\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \node[fill=hustmain!8, rounded corners=3pt, inner sep=8pt, text width=0.88\linewidth, align=center] {%
+          {\fontsize{30}{32}\selectfont\bfseries\color{hustmain}85\%}\\[4pt]
+          {\small of items have only 1--5 interactions}\\[6pt]
+          {\footnotesize Collaborative filtering ranks them poorly; reviews tell what users care about.}};
+      \end{tikzpicture}\par\vspace{0.8em}
+      {\footnotesize\color{hustblack!80} Amazon Reviews 2023, Cell Phones \& Acc.\\
+       Oct 2021 -- Mar 2023\\
+       42,939 users · 87,521 items\\
+       Temporal 80/10/10 split, top-10 ranking}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \textbf{\color{hustmain}Research questions}\par\vspace{0.7em}
+      \rqline{RQ1}{How badly do CF baselines do on sparse items?}
+      \rqline{RQ2}{Does PPR improve ranking, and for which items?}
+      \rqline{RQ3}{Do aspects add personalisation, or only general quality?}
+      \rqline{RQ4}{How accurate is lexicon-based opinion mining?}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 3. Approach
+% Source (not shown on the slide): aspectrec/opinion.py, profiles.py, cf.py, graph.py,
+% fusion.py, explain.py, pipeline.py · BaoCao_TienDo_Nhom7.pdf §1, §4
+\section{Approach}
+\begin{frame}[c]{Approach: three signals, one ranking}
+  \centering
+  \begin{tikzpicture}[
+      font=\footnotesize,
+      every node/.append style={execute at begin node={\hyphenpenalty=10000}},
+      box/.style={draw=hustmain, line width=0.6pt, rounded corners=2pt, fill=hustmain!6,
+                  align=center, inner sep=3pt, text width=3.2cm},
+      input/.style={box, draw=hustgray, fill=hustgray!15, text width=1.6cm},
+      fuse/.style={box, fill=hustmain, text=white, text width=2.1cm},
+      outb/.style={box, draw=hustaccent, fill=hustaccent!15, text width=1.9cm},
+      arr/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, hustblack!70}]
+    \node[input] (inter) at (0,-0.55) {\textbf{Interactions}\\who bought what};
+    \node[input] (rev)   at (0,-2.5)  {\textbf{Reviews}\\title + text};
+    \node[box, text width=3.0cm] (om) at (2.8,-2.5) {\textbf{Opinion Mining}\\lexicon, 11 aspects\\$\rightarrow$ user \& item profiles};
+    \node[box]   (lgcn)  at (6.4,0.1)   {\textbf{LightGCN}\\learns from purchases};
+    \node[box]   (ppr)   at (6.4,-1.2)  {\textbf{Personalized PageRank}\\on User--Item--Aspect\\graph};
+    \node[box]   (asp)   at (6.4,-2.5)  {\textbf{Aspect match}\\user interest $\times$\\item sentiment};
+    \node[fuse]  (fus)   at (9.4,-1.2) {\textbf{Score fusion}\\$z$-scores,\\weights $\beta,\gamma$};
+    \node[outb, text width=2.15cm]  (out)   at (12.0,-1.2) {\textbf{Top-10}\\+ explanation\\from a real review};
+
+    \draw[arr] (inter.east) to[out=0,in=180] (lgcn.west);
+    \draw[arr] (inter.east) to[out=0,in=180] ([yshift=3pt]ppr.west);
+    \draw[arr] (rev) -- (om);
+    \draw[arr] (om.north) to[out=90,in=180] ([yshift=-3pt]ppr.west);
+    \draw[arr] (om) -- (asp);
+    \draw[arr] (lgcn.east) to[out=0,in=180] (fus.west);
+    \draw[arr] (ppr) -- (fus);
+    \draw[arr] (asp.east) to[out=0,in=180] (fus.west);
+    \draw[arr] (fus) -- (out);
+    \draw[arr, dashed, hustaccent] (om.south) -- ++(0,-0.35) -| node[pos=0.25, below, font=\scriptsize, text=hustblack!75]
+      {evidence sentence for the explanation} (out.south);
+  \end{tikzpicture}
+
+  \vspace{1.0em}
+  \begin{minipage}{\textwidth}
+    \footnotesize\raggedright
+    \textbf{\color{hustmain}Course topics:} LightGCN $\rightarrow$ Recommender Systems ·
+    lexicon mining $\rightarrow$ Opinion Mining · PPR $\rightarrow$ Link Analysis\\[3pt]
+    \textbf{\color{hustmain}Ablations:} \textbf{A} LightGCN · \textbf{B} + PPR ·
+    \textbf{C} + PPR with aspect nodes · \textbf{D} + aspect match · \textbf{E} full system ·
+    \textbf{D$'$} quality-only control
+  \end{minipage}
+\end{frame}
+
+% ---------------------------------------------------------------- 4. Current results
+% Source (not shown on the slide): results/kaggle_2026-12-12/bang2_test.csv (metrics),
+% bootstrap_test.csv (95% CI, 1,000 user resamples), giai_thich/ket_qua_cham_giai_thich.csv.
+% +4.5% = 0.009031 / 0.008645 (B vs A); 2.5x = 0.0086 / 0.0034 (LightGCN vs Popularity).
+\section{Results}
+\begin{frame}[c]{Current results: test 1 (27 Feb -- 31 Mar 2023)}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \footnotesize
+      {\color{hustblack!75}11,650 users · ranking over all items}\par\vspace{0.5em}
+      \setlength{\tabcolsep}{2.4pt}
+      \renewcommand{\arraystretch}{1.15}
+      \begin{tabular}{@{}l r r r l@{}}
+        \toprule
+        & \multicolumn{1}{c}{NDCG@10} & \multicolumn{1}{c}{NDCG@10} & \multicolumn{2}{c}{Recall@100} \\
+        Config & all & dense & \multicolumn{2}{c}{sparse} \\
+        \midrule
+        A \ LightGCN      & 0.0086 & 0.0170 & 0.0017 & \databar{0.68} \\
+        B \ + PPR         & \textbf{0.0090} & \textbf{0.0178} & \textbf{0.0025} & \databar{1.00} \\
+        C \ + PPR, aspects & 0.0089 & 0.0176 & 0.0024 & \databar{0.96} \\
+        D \ + aspect match & 0.0088 & 0.0172 & 0.0019 & \databar{0.76} \\
+        D$'$ quality control & 0.0087 & 0.0172 & 0.0017 & \databar{0.68} \\
+        \rowcolor{hustmain!8}
+        E \ full system   & 0.0089 & 0.0176 & 0.0022 & \databar{0.88} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      \textbf{\color{hustmain}Key findings}
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{RQ1} LightGCN is the best baseline (2.5$\times$ Popularity), yet near zero on sparse items.
+        \item \textbf{RQ2} PPR helps: +4.5\% NDCG@10, significant; sparse recall up too.
+        \item \textbf{RQ3} Aspects add no significant gain: C $\approx$ B, D $\approx$ D$'$.
+        \item Explanations: 71.7\% judged correct.
+      \end{itemize}
+      \vspace{0.4em}
+      \textbf{\color{hustnavy}Not yet available:} test 2 (April 2023); RQ4 accuracy in \texttt{results/}.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 5. Next steps
+% Source (not shown on the slide): BaoCao_TienDo_Nhom7.pdf §5 · results/thi_nghiem_2/giao_thuc.md,
+% stats_test2.json, tn2_val/, r07_beta_theo_nhom/ · docs/KE_HOACH_THI_NGHIEM_2.md
+\section{Next steps}
+\begin{frame}[c]{Next steps: confirm on an unseen test set}
+  \centering
+  \begin{tikzpicture}[
+      font=\footnotesize,
+      stage/.style={draw=hustmain, line width=0.6pt, rounded corners=2pt, fill=hustmain!6,
+                    text width=3.1cm, minimum height=2.7cm, align=left, anchor=north, inner sep=5pt,
+                    execute at begin node={\hyphenpenalty=10000}},
+      done/.style={stage, draw=hustgray, fill=hustgray!12},
+      key/.style={stage, fill=hustmain, text=white},
+      arr/.style={-{Stealth[length=5pt]}, line width=1pt, hustmain}]
+    \node[done] (s0) at (0,0) {%
+      \textbf{Done}\\[5pt]
+      Data, baselines, configs A--E on test 1\\[4pt]
+      Test-2 split: April 2023, 3,206 users};
+    \node[stage] (s1) at (3.65,0) {%
+      \textbf{1. Choose on validation}\\[5pt]
+      Lock the $\beta$ selection rule\\[4pt]
+      Add LightCCF, CAGED; lexicon v4};
+    \node[key] (s2) at (7.3,0) {%
+      \textbf{2. Run test 2 once}\\[5pt]
+      Freeze and commit all choices\\[4pt]
+      Score every model on April 2023};
+    \node[stage] (s3) at (10.95,0) {%
+      \textbf{3. Report and demo}\\[5pt]
+      Lexicon vs.\ deep learning / LLM\\[4pt]
+      Streamlit demo, final report};
+    \draw[arr] (s0.east) -- (s1.west);
+    \draw[arr] (s1.east) -- (s2.west);
+    \draw[arr] (s2.east) -- (s3.west);
+  \end{tikzpicture}
+\end{frame}
+
+\end{document}
