@@ -1,0 +1,10 @@
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.pdf
+!AspectRec_report_vi.pdf
+!AspectRec_report_en.pdf
+*.synctex.gz
+*.toc

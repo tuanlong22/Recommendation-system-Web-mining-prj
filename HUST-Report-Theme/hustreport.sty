@@ -1,0 +1,186 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{hustreport}[2026/12/16 HUST red A4 report theme]
+
+\newif\ifHUSTReportEnglish
+\HUSTReportEnglishfalse
+\DeclareOption{english}{\HUSTReportEnglishtrue}
+\DeclareOption{vietnamese}{\HUSTReportEnglishfalse}
+\ExecuteOptions{vietnamese}
+\ProcessOptions\relax
+
+\RequirePackage{fontspec}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{geometry}
+\RequirePackage{setspace}
+\RequirePackage{fancyhdr}
+\RequirePackage{hyperref}
+
+\definecolor{HUSTRed}{HTML}{CE1628}
+\definecolor{HUSTDarkRed}{HTML}{C02034}
+\definecolor{HUSTYellow}{HTML}{F3C108}
+\definecolor{HUSTGray}{HTML}{55585B}
+
+\setmainfont{TeX Gyre Termes}
+\setsansfont{Lato}
+\setmonofont{Latin Modern Mono}
+
+\geometry{
+  a4paper,
+  top=2.5cm,
+  bottom=2.5cm,
+  left=3cm,
+  right=2cm,
+  headheight=16pt,
+  headsep=0.8cm,
+  footskip=1.2cm
+}
+
+\onehalfspacing
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0.2em}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\graphicspath{{../HUST-Beamer-Theme/assets/}}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=HUSTRed,
+  citecolor=HUSTRed,
+  urlcolor=HUSTDarkRed,
+  pdftitle={HUST A4 report},
+  pdfauthor={}
+}
+
+\makeatletter
+\ifHUSTReportEnglish
+  \renewcommand{\chaptername}{Chapter}
+  \renewcommand{\contentsname}{Contents}
+  \renewcommand{\listfigurename}{List of Figures}
+  \renewcommand{\listtablename}{List of Tables}
+  \renewcommand{\bibname}{References}
+  \newcommand{\HUSTAdvisorLabel}{Advisor:}
+  \newcommand{\HUSTGroupLabel}{Project group:}
+  \newcommand{\HUSTMembersLabel}{Team members:}
+  \newcommand{\HUSTPlaceholderLabel}{To be completed:}
+\else
+  \renewcommand{\chaptername}{Phần}
+  \renewcommand{\contentsname}{Mục lục}
+  \renewcommand{\listfigurename}{Danh sách hình}
+  \renewcommand{\listtablename}{Danh sách bảng}
+  \renewcommand{\bibname}{Tài liệu tham khảo}
+  \renewcommand{\figurename}{Hình}
+  \renewcommand{\tablename}{Bảng}
+  \newcommand{\HUSTAdvisorLabel}{Giảng viên hướng dẫn:}
+  \newcommand{\HUSTGroupLabel}{Nhóm thực hiện:}
+  \newcommand{\HUSTMembersLabel}{Thành viên:}
+  \newcommand{\HUSTPlaceholderLabel}{Bổ sung:}
+\fi
+
+\def\@makechapterhead#1{%
+  \vspace*{-12pt}%
+  {\parindent\z@\raggedright\normalfont
+    \ifnum\c@secnumdepth>\m@ne
+      {\Large\bfseries\color{HUSTRed}\chaptername\space\thechapter\par\nobreak\vskip 6pt}%
+    \fi
+    \interlinepenalty\@M
+    {\Huge\bfseries\color{HUSTRed}#1\par}%
+    \nobreak\vskip 24pt
+  }%
+}
+\def\@makeschapterhead#1{%
+  \vspace*{-12pt}%
+  {\parindent\z@\raggedright\normalfont
+    \interlinepenalty\@M
+    {\Huge\bfseries\color{HUSTRed}#1\par}%
+    \nobreak\vskip 24pt
+  }%
+}
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.5ex\@plus -1ex\@minus -.2ex}%
+  {2.3ex\@plus .2ex}%
+  {\normalfont\Large\bfseries\color{HUSTRed}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-3.25ex\@plus -1ex\@minus -.2ex}%
+  {1.5ex\@plus .2ex}%
+  {\normalfont\large\bfseries\color{HUSTDarkRed}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+  {-3.25ex\@plus -1ex\@minus -.2ex}%
+  {1.5ex\@plus .2ex}%
+  {\normalfont\normalsize\bfseries\color{HUSTGray}}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{HUSTGray}\nouppercase{\leftmark}}
+\fancyhead[R]{\includegraphics[height=0.32cm]{footer-hust.png}}
+\fancyfoot[L]{\small\color{HUSTGray}AspectRec}
+\fancyfoot[R]{\small\color{HUSTRed}\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\headrule}{%
+  \hbox to\headwidth{\color{HUSTRed}\leaders\hrule height \headrulewidth\hfill}%
+}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[L]{\small\color{HUSTGray}AspectRec}
+  \fancyfoot[R]{\small\color{HUSTRed}\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+\newcommand{\reportsubtitle}[1]{\gdef\@reportsubtitle{#1}}
+\newcommand{\reportcourse}[1]{\gdef\@reportcourse{#1}}
+\newcommand{\reportadvisor}[1]{\gdef\@reportadvisor{#1}}
+\newcommand{\reportgroup}[1]{\gdef\@reportgroup{#1}}
+\newcommand{\reportmembers}[1]{\gdef\@reportmembers{#1}}
+\newcommand{\reportlocation}[1]{\gdef\@reportlocation{#1}}
+\newcommand{\@reportsubtitle}{}
+\newcommand{\@reportcourse}{}
+\newcommand{\@reportadvisor}{}
+\newcommand{\@reportgroup}{}
+\newcommand{\@reportmembers}{}
+\ifHUSTReportEnglish
+  \newcommand{\@reportlocation}{Hanoi}
+\else
+  \newcommand{\@reportlocation}{Hà Nội}
+\fi
+
+\newcommand{\HUSTReportCover}{%
+  \begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \vspace*{0.7cm}
+    \includegraphics[width=0.42\textwidth]{logo-full.png}\par
+    \vspace{1.1cm}
+    {\color{HUSTRed}\rule{\textwidth}{1.2pt}}\par
+    \vspace{1.1cm}
+    {\Large\bfseries\color{HUSTDarkRed}\@reportcourse\par}
+    \vspace{1.2cm}
+    {\huge\bfseries\color{HUSTRed}\@title\par}
+    \vspace{0.7cm}
+    {\Large\@reportsubtitle\par}
+    \vspace{1cm}
+    \begin{flushleft}
+      \large
+      \textbf{\HUSTAdvisorLabel} \@reportadvisor\par
+      \vspace{0.5em}
+      \textbf{\HUSTGroupLabel} \@reportgroup\par
+      \vspace{0.5em}
+      \textbf{\HUSTMembersLabel}\par
+      \begin{tabular}{@{}l@{}}
+        \@reportmembers
+      \end{tabular}\par
+    \end{flushleft}
+    \vfill
+    {\large\@reportlocation\par}
+    {\large\@date\par}
+    \vspace{0.5cm}
+    {\color{HUSTRed}\rule{\textwidth}{1.2pt}}\par
+  \end{titlepage}
+}
+
+\newcommand{\HUSTPlaceholder}[1]{%
+  {\color{HUSTRed}\textit{[\HUSTPlaceholderLabel\ #1]}}%
+}
+
+\makeatother
