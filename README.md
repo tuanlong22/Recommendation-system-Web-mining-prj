@@ -2,6 +2,8 @@
 
 BTL Web Mining. Đề xuất: [`docs/DE_XUAT_BTL_AspectRec.md`](docs/DE_XUAT_BTL_AspectRec.md) · Kiểm tra dữ liệu: [`docs/BAO_CAO_KHA_THI_DU_LIEU.md`](docs/BAO_CAO_KHA_THI_DU_LIEU.md)
 
+**Demo trực tuyến:** https://nhom7-web-mining.streamlit.app/ (Streamlit Community Cloud, chạy từ nhánh `demo-live`, tự cập nhật khi CI trên `main` xanh).
+
 ## Nhóm
 
 Nguyễn Đình Tuấn Long (trưởng nhóm), Nguyễn Thị Nhã Linh, Nguyễn Minh Dương, Đào Mai Sơn, Nguyễn Lương Quỳnh Trang.
@@ -156,7 +158,7 @@ Không cần secret nào: CD dùng `GITHUB_TOKEN` có sẵn.
 1. Tạo repo GitHub và đẩy mã lên nhánh `main` (`.gitignore` đã loại `data/`, khoảng 3 GB).
 2. Settings → Actions → General → Workflow permissions: chọn **Read and write** (để CD đẩy nhánh `demo-live` và ảnh lên GHCR).
 3. Settings → Branches: bảo vệ `main`, bắt buộc các check `lint`, `test (ubuntu-latest)`, `test (windows-latest)`, `docker` trước khi merge PR.
-4. Streamlit Community Cloud (share.streamlit.io) → New app → chọn repo, nhánh **`demo-live`**, file `demo/app.py`. Từ đó demo công khai chỉ cập nhật khi CI xanh.
+4. Streamlit Community Cloud (share.streamlit.io) → New app → chọn repo, nhánh **`demo-live`**, file `demo/app.py`, Python 3.11, không cần secret. Người deploy phải có quyền admin trên repo GitHub. Từ đó demo công khai chỉ cập nhật khi CI xanh. Đã deploy tại https://nhom7-web-mining.streamlit.app/.
 5. Dự phòng khi thuyết trình không có mạng: `docker run -p 8501:8501 ghcr.io/<owner>/<repo>-demo:latest` rồi mở http://localhost:8501. Ảnh GHCR mặc định là private; đổi sang public trong trang Packages nếu cần.
 
 ## Nguồn
