@@ -1,0 +1,166 @@
+{
+  "_ghi_chu": "Sinh bằng scripts/19_tham_so_chot.py từ kết quả validation: chiến lược (a) của R02 áp cho cả hai nhánh (giao thức mục 2 và 10), B-adapt theo R07, baseline 2025 theo R12/R13. Chưa đăng ký B* (chờ nhóm quyết định). Sửa file này bằng cách chạy lại script, không sửa tay.",
+  "lexicon_version": "v3",
+  "profile_variant": "goc",
+  "lightgcn": {
+    "model": "lightgcn",
+    "dim": 64,
+    "layers": 3,
+    "lr": 0.001,
+    "reg": 0.0001,
+    "batch": 4096,
+    "epochs": 50,
+    "seed": 0
+  },
+  "configs": {
+    "A": {
+      "config": "A"
+    },
+    "B": {
+      "config": "B",
+      "beta": 0.1,
+      "lam": 0.0
+    },
+    "B-new": {
+      "config": "B",
+      "lam": 0.0,
+      "beta": 0.3
+    },
+    "E-new": {
+      "config": "E",
+      "beta": 0.1,
+      "gamma": 0.1,
+      "lam": 0.1,
+      "k": 1.0
+    },
+    "B-adapt": {
+      "config": "B",
+      "lam": 0.0,
+      "beta_by_group": {
+        "≤3": 0.0,
+        "4–5": 0.1,
+        "≥6": 0.3
+      }
+    },
+    "PPR": {
+      "config": "PPR",
+      "lam": 0.0
+    },
+    "D-new": {
+      "config": "D",
+      "gamma": 0.1,
+      "k": 3.0
+    },
+    "Q-new": {
+      "config": "D'",
+      "gamma": 0.1,
+      "k": 3.0
+    },
+    "LCCF-B": {
+      "config": "B",
+      "backbone": "lightccf",
+      "lam": 0.0,
+      "beta": 0.1
+    },
+    "LCCF-D": {
+      "config": "D",
+      "backbone": "lightccf",
+      "gamma": 0.3,
+      "k": 1.0
+    },
+    "LCCF-Q": {
+      "config": "D'",
+      "backbone": "lightccf",
+      "gamma": 0.1,
+      "k": 1.0
+    },
+    "LCCF-E": {
+      "config": "E",
+      "backbone": "lightccf",
+      "beta": 0.1,
+      "gamma": 0.1,
+      "lam": 0.1,
+      "k": 1.0
+    }
+  },
+  "baselines_2025": {
+    "LightCCF": {
+      "model": "lightccf",
+      "tau": 0.36,
+      "ssl_lambda": 10.0,
+      "epochs": 45
+    },
+    "CAGED": {
+      "model": "caged",
+      "caged_eps": 0.001,
+      "caged_beta": 0.0,
+      "caged_scvar": 1.0,
+      "caged_lr": 0.0005,
+      "epochs": 50,
+      "caged_updates": [
+        5,
+        10,
+        15,
+        25
+      ]
+    }
+  },
+  "pairs": [
+    [
+      "B-new",
+      "A"
+    ],
+    [
+      "E-new",
+      "B-new"
+    ],
+    [
+      "B-new",
+      "B"
+    ],
+    [
+      "B-adapt",
+      "B-new"
+    ],
+    [
+      "B-new",
+      "LightCCF"
+    ],
+    [
+      "B-new",
+      "CAGED"
+    ],
+    [
+      "LCCF-B",
+      "LightCCF"
+    ],
+    [
+      "LCCF-E",
+      "LCCF-B"
+    ],
+    [
+      "LCCF-D",
+      "LCCF-Q"
+    ],
+    [
+      "D-new",
+      "Q-new"
+    ]
+  ],
+  "did_pairs": [
+    [
+      "LCCF-B",
+      "LightCCF",
+      "B-new",
+      "A"
+    ],
+    [
+      "LCCF-E",
+      "LCCF-B",
+      "E-new",
+      "B-new"
+    ]
+  ],
+  "explain_model": "E-new",
+  "n_explanations": 60
+}

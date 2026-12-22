@@ -80,8 +80,9 @@ Ghi α và công thức **trước** khi tính trên validation.
 
 | Mục | Giá trị |
 | --- | --- |
-| Cấu hình chạy | A, B, B-new, E-new, B-adapt (nếu có), PPR, Popularity, LightCCF, CAGED |
-| Cặp so sánh đăng ký trước | B-new − A, E-new − B-new, B-new − B; thêm B-adapt − B-new nếu có; B-new − LightCCF, B-new − CAGED |
+| Cấu hình chạy | A, B, B-new, E-new, B-adapt (nếu có), PPR, Popularity, LightCCF, CAGED; D-new, Q-new và nhánh LightCCF của mục 10 |
+| Cặp so sánh đăng ký trước | B-new − A, E-new − B-new, B-new − B; thêm B-adapt − B-new nếu có; B-new − LightCCF, B-new − CAGED; các cặp của mục 10 |
+| File tham số | `results/thi_nghiem_2/tham_so_chot.json`, sinh bằng `python scripts/19_tham_so_chot.py` (ngày 22/12/2026, chưa có B\*); B-adapt có mặt vì chiến lược (a) đạt điều kiện ở mục 3 |
 | Bootstrap | 1.000 lần theo người dùng, khoảng tin cậy 95% |
 | LightGCN | 3 lớp, lr 0.001, reg 0.0001, 50 epoch, seed 0, không early stopping |
 | Commit đóng băng | [CHƯA ĐIỀN] |
@@ -125,3 +126,4 @@ Ghi ngày 15/12/2026, sau khi có kết quả validation và test 1 của R12, *
 | Dự đoán ghi trước | mức cải thiện của PPR trên LightCCF nhỏ hơn trên LightGCN (hiệu của hai hiệu âm), vì LightCCF đã tự tăng Recall@100 nhóm thưa khoảng 3 lần trên validation; khía cạnh không cải thiện ở cả hai nhánh |
 | Cách đọc kết quả | test 2 nhỏ (3.206 người dùng) nên hiệu của hai hiệu có thể không có ý nghĩa thống kê; khi đó báo cáo "chưa đủ bằng chứng", không kết luận là "không khác nhau" |
 | Cấu hình LightCCF chọn (τ, α, epoch theo seed) | τ 0.36, α 10 (nằm ở mép lưới mở rộng: ghi là giới hạn, không mở rộng thêm); epoch tốt nhất 45, 60, 45 với seed 0, 1, 2; test 2 học lại 45 epoch. Cấu hình này thay cấu hình R12 (τ 0.28, α 5) cho baseline LightCCF (`results/thi_nghiem_2/r13_cross_backbone/lightccf_chon.json`, chạy ngày 15/12/2026) |
+| Tham số gộp đã chọn (chiến lược (a) của mục 2, ngày 22/12/2026) | Nhánh LightGCN: D-new γ 0.1, k 3; Q-new γ 0.1, k 3. Nhánh LightCCF: LCCF-B β 0.1; LCCF-D γ 0.3, k 1; LCCF-Q γ 0.1, k 1; LCCF-E β 0.1, γ 0.1, λ 0.1, k 1. Không có tổ hợp nào hòa. Nguồn: `scripts/19_tham_so_chot.py` đọc `tn2_val/fusion_val_seed*.csv` và `r13_cross_backbone/fusion_val_lccf_seed*.csv` |
