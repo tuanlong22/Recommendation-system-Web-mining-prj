@@ -93,7 +93,7 @@ Mục này chấm trên test ba cấu hình đã có tham số chọn trên vali
 
 ## 5.6. Lời giải thích
 
-Hai người chấm độc lập 30 gợi ý của E trong dữ liệu demo (`gold/giai_thich/`, hướng dẫn chấm ở `HUONG_DAN_CHAM.md`). Mỗi gợi ý được chấm theo hai tiêu chí. Tiêu chí thứ nhất: câu bằng chứng của sản phẩm có khen đúng khía cạnh được nêu không. Tiêu chí thứ hai: câu của người dùng có thật sự nói về khía cạnh đó không.
+Nhóm đánh giá chất lượng lời giải thích bằng cách để hai người chấm độc lập 30 gợi ý trong demo (`gold/giai_thich/`, hướng dẫn chấm ở `HUONG_DAN_CHAM.md`). Mỗi gợi ý được đánh giá theo hai tiêu chí: (1) câu review của sản phẩm được gợi ý có thực sự khen đúng khía cạnh được nêu hay không; (2) câu review của người dùng có thực sự thể hiện sự quan tâm đến khía cạnh đó hay không. Tiêu chí thứ hai chấp nhận cả nhận xét tích cực và tiêu cực, vì người dùng thường xuyên phàn nàn về một khía cạnh vẫn cho thấy họ quan tâm đến khía cạnh đó.
 
 **Bảng 5. Chấm lời giải thích (30 gợi ý, 2 người)**
 
@@ -111,7 +111,7 @@ Tỷ lệ đúng cả hai tiêu chí là 71,7%, **vừa đạt mục tiêu 70%**
 - **Cụm tên phụ kiện lọt qua bộ lọc.** "screen saver" (miếng dán) bị tính vào Màn hình, và "the last photo" (ảnh đính kèm review) bị tính vào Camera. Bộ lọc mới chỉ có "screen protector" và "attached photo".
 - **Một câu bằng chứng dùng cho nhiều người.** Cùng một sản phẩm được gợi ý cho nhiều người dùng, nên một câu bằng chứng sai làm sai nhiều dòng (các dòng 21 và 22 dùng chung một câu).
 
-Có thể sửa ba lỗi đầu bằng luật như đã làm ở mục 4.2, nhưng nhóm không sửa sau khi đã chấm, để con số 71,7% vẫn là kết quả trên dữ liệu chưa nhìn thấy.
+Kết quả cho thấy lời giải thích có thể cung cấp mối liên hệ dễ đọc giữa sở thích người dùng và đánh giá sản phẩm, nhưng độ tin cậy vẫn phụ thuộc vào chất lượng phát hiện khía cạnh và lựa chọn câu bằng chứng. Nhóm giữ nguyên kết quả chấm, không sửa luật sau khi xem các lỗi này, nhằm tránh làm thay đổi đánh giá đã thực hiện.
 
 ## 5.7. Giới hạn của phần đánh giá
 
