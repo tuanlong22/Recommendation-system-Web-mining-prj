@@ -64,3 +64,19 @@ python scripts/13_explanations.py score gold/giai_thich
 ```
 
 Lệnh này in ra tỷ lệ đúng theo từng tiêu chí, tỷ lệ đúng cả hai tiêu chí và kappa giữa hai người. Mục tiêu trong đề xuất là ≥ 70% lời giải thích đúng cả hai tiêu chí.
+
+## Tập test 2 (R09)
+
+Bộ 60 lời giải thích của E-new trên test 2 nằm ở `gold/giai_thich/test2/`: `cham_giai_thich_A.xlsx` (Linh) và `cham_giai_thich_B.xlsx` (Dương). Hai file tạo bằng:
+
+```
+python scripts/13_explanations.py make results/thi_nghiem_2/tn2_test/cham_loi_giai_thich_test2.csv gold/giai_thich/test2
+```
+
+Quy tắc chấm như trên (60 dòng thay vì 30). Chấm xong, chép hai file đã chấm đè vào `gold/giai_thich/test2/` rồi chạy:
+
+```
+python scripts/13_explanations.py score gold/giai_thich/test2
+```
+
+Kết quả ghi vào mục 5.8.7 của báo cáo.
