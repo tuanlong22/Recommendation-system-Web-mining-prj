@@ -137,7 +137,27 @@ Test 2 có 3.206 người dùng được chấm và 7.420 lượt mua mới, tro
 
 ### 5.8.3. Chọn β: ba chiến lược (R02)
 
-**[CHỜ]** So sánh chọn theo NDCG@10 toàn bộ, theo Recall@100 nhóm thưa và theo mục tiêu kết hợp J (α = 0,5), trên lưới β mở rộng tới 4. Hình β theo các chỉ số.
+Ba chiến lược được so trên validation (3 seed LightGCN, trung bình trước khi so), cùng lưới β ∈ {0,1; 0,3; 0,5; 1; 2; 4} với λ = 0; β = 0 là A. Quy tắc hòa là chọn β nhỏ hơn. Với chiến lược (c), α = 0,5 và công thức J = α · NDCG@10_dày / NDCG@10_dày(A) + (1 − α) · Recall@100_thưa / Recall@100_thưa(A) đã ghi trong giao thức trước khi tính.
+
+**Bảng 7. Ba chiến lược chọn β trên validation (trung bình 3 seed)**
+
+| Chiến lược | β chọn | NDCG@10 toàn bộ | NDCG@10 dày | Recall@100 thưa | Lượt trúng thưa | E-new theo cùng chiến lược |
+| --- | --- | --- | --- | --- | --- | --- |
+| (a) NDCG@10 toàn bộ | **0,3** | **0,0088** | 0,0175 | 0,0071 | 7,0 | β 0,1 · γ 0,1 · λ 0,1 · k 1 |
+| (b) Recall@100 nhóm thưa | 4 | 0,0061 | 0,0115 | **0,0134** | **21,3** | β 4 · γ 0,1 · λ 0,1 · k 1 |
+| (c) J, α = 0,5 | 4 | 0,0061 | 0,0115 | **0,0134** | **21,3** | β 4 · γ 0,1 · λ 0,1 · k 1 |
+
+![Hình 4](../results/thi_nghiem_2/r02_chon_beta/hinh_beta.png)
+
+**Hình 4.** Ba chiến lược chọn β trên validation. Mỗi khung là đường β theo tiêu chí tương ứng của B (LightGCN + PPR, λ = 0); vòng tròn đánh dấu β mỗi chiến lược chọn. Nguồn: `results/thi_nghiem_2/r02_chon_beta/`.
+
+**Nhóm chọn chiến lược (a), β = 0,3.** Điểm cực đại nằm trong lưới nên không phải suy đoán ngoài mép: so với A, β = 0,3 tăng Recall@100 nhóm thưa 52% (0,0071 so với 0,0047) và tăng nhẹ NDCG@10 nhóm dày (0,0175 so với 0,0171). Hạn chế cần ghi rõ: đỉnh giữa β = 0,1 và β = 0,3 rất phẳng (NDCG@10 toàn bộ 0,008802 so với 0,008825); tính riêng từng seed thì seed 0 chọn 0,1 còn seed 1 và 2 chọn 0,3, nên β = 0,3 không tách được khỏi 0,1 bằng dữ liệu validation. Giá trị 0,3 chỉ là kết quả của quy tắc trung bình 3 seed đã đăng ký trước.
+
+**Chiến lược đặt mục tiêu nhóm thưa đều dừng ở mép lưới.** (b) chọn β = 4, nơi Recall@100 nhóm thưa gần gấp 3 lần A (0,0134) và vượt top-10 thưa 21 lượt thay vì 4, nhưng NDCG@10 nhóm dày giảm 33% (0,0171 xuống 0,0115). Đường Recall@100 nhóm thưa vẫn tăng tiếp ở β = 4 (PPR đứng riêng còn cao hơn), nên lưới chưa xác định được điểm tối ưu cho mục tiêu này.
+
+**J với α = 0,5 trên thực tế trùng (b).** Vì J chuẩn hóa theo tỷ lệ với A, ở β = 4 thành phần nhóm dày chỉ còn 0,67 trong khi thành phần nhóm thưa là 2,88; tăng Recall@100 thưa gần 3 lần đóng góp nhiều hơn mất 33% NDCG@10 dày rất nhiều. Nói cách khác, tiêu chí "cân bằng" không cân bằng trên thang hai chỉ số này. α được chốt trước khi xem lưới nên mình không đổi; đây là nhận xét về cách chuẩn hóa, không ảnh hưởng lựa chọn (a).
+
+Theo giao thức, chiến lược (a) cho β = 0,3 với B-new (λ = 0) và β = 0,1, γ = 0,1, λ = 0,1, k = 1 với E-new. Kết quả này cũng làm B-adapt của mục 5.8.4 đủ điều kiện đăng ký trước (15/20 lần chia đôi người dùng), nên test 2 chấm thêm B-adapt với β theo nhóm ≤ 3 / 4–5 / ≥ 6 là 0 / 0,1 / 0,3.
 
 ### 5.8.4. β theo độ thưa của người dùng (R07)
 
