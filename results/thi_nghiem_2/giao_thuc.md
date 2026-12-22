@@ -1,6 +1,6 @@
 # Giao thức thí nghiệm 2
 
-File này ghi **mọi lựa chọn trước khi chạy test 2** (tháng 4/2023). Quy tắc chung nằm ở `docs/KE_HOACH_THI_NGHIEM_2.md`, mục 2. Mỗi mục được điền và commit **trước** khi người phụ trách xem kết quả mà mục đó dùng để quyết định. Ô `[CHƯA ĐIỀN]` là ô còn trống.
+File này ghi **mọi lựa chọn trước khi chạy test 2** (tháng 4/2023). Quy tắc chung nằm ở `docs/KE_HOACH_THI_NGHIEM_2.md`, mục 2. Mỗi mục được điền và commit **trước** khi người phụ trách xem kết quả mà mục đó dùng để quyết định. Mọi ô đã được điền và giao thức **đóng băng ngày 22/12/2026**, trước khi chạy test 2.
 
 Sau khi R10 điền xong mục 8 và commit, file này không được sửa nữa. Mọi phân tích làm thêm sau khi đã thấy test 2 phải ghi là phân tích bổ sung.
 
@@ -50,28 +50,28 @@ Ghi α và công thức **trước** khi tính trên validation.
 | Mục | Giá trị |
 | --- | --- |
 | Quy tắc chọn | dùng v4 nếu F1 phát hiện khía cạnh trên G2 của v4 không thấp hơn v3 |
-| F1 trên G2: v3 / v4 | [CHƯA ĐIỀN] |
-| Phiên bản dùng cho test 2 | [CHƯA ĐIỀN] |
+| F1 trên G2: v3 / v4 | không chấm trong R04: R04 dừng ngày 21/12/2026 vì thiếu thời gian, không có luật v4 |
+| Phiên bản dùng cho test 2 | **v3** (luật đã dùng ở đợt 1, không đổi) |
 
 ## 5. Hồ sơ khía cạnh (R06)
 
 | Mục | Giá trị |
 | --- | --- |
-| Biến thể đưa vào chấm trên validation | [CHƯA ĐIỀN] |
-| Biến thể được chọn (theo quy tắc chọn của mục 2) | [CHƯA ĐIỀN] |
+| Biến thể đưa vào chấm trên validation | không có: R06 dừng ngày 21/12/2026 vì thiếu thời gian |
+| Biến thể được chọn (theo quy tắc chọn của mục 2) | hồ sơ gốc (`profile_variant` = `goc`), như đợt 1 |
 
 ## 6. So sánh mô hình Opinion Mining (R11)
 
 | Mục | Giá trị |
 | --- | --- |
-| Commit của file prompt (trước khi chạy test cũ và G2) | [CHƯA ĐIỀN] |
-| Có thử bản lai trong E-new không | [CHƯA ĐIỀN] |
+| Commit của file prompt (trước khi chạy test cũ và G2) | không có: R11 dừng ngày 21/12/2026 vì thiếu thời gian |
+| Có thử bản lai trong E-new không | không; E-new dùng cảm xúc của từ điển v3 |
 
 ## 7. Lời giải thích (R08)
 
 | Mục | Giá trị |
 | --- | --- |
-| Phiên bản bộ lọc (commit) | [CHƯA ĐIỀN] |
+| Phiên bản bộ lọc (commit) | không dùng bộ lọc: R08 dừng ngày 21/12/2026 vì thiếu thời gian; lời giải thích sinh bằng `aspectrec/explain.py` như đợt 1 |
 
 ## 8. Chạy test 2 (R10)
 
@@ -80,13 +80,14 @@ Ghi α và công thức **trước** khi tính trên validation.
 
 | Mục | Giá trị |
 | --- | --- |
-| Cấu hình chạy | A, B, B-new, E-new, B-adapt (nếu có), PPR, Popularity, LightCCF, CAGED; D-new, Q-new và nhánh LightCCF của mục 10 |
-| Cặp so sánh đăng ký trước | B-new − A, E-new − B-new, B-new − B; thêm B-adapt − B-new nếu có; B-new − LightCCF, B-new − CAGED; các cặp của mục 10 |
-| File tham số | `results/thi_nghiem_2/tham_so_chot.json`, sinh bằng `python scripts/19_tham_so_chot.py` (ngày 22/12/2026, chưa có B\*); B-adapt có mặt vì chiến lược (a) đạt điều kiện ở mục 3 |
+| Cấu hình chạy | A, B, B-new, E-new, B-adapt, B\*, PPR, Popularity, LightCCF, CAGED; D-new, Q-new và nhánh LightCCF của mục 10 |
+| Cặp so sánh đăng ký trước | B-new − A, E-new − B-new, B-new − B, B-adapt − B-new, B-new − LightCCF, B-new − CAGED, B\* − A, B\* − B-new; các cặp của mục 10 |
+| File tham số | `results/thi_nghiem_2/tham_so_chot.json`, sinh bằng `python scripts/19_tham_so_chot.py` với cờ `--b-sao` (ngày 22/12/2026); B-adapt có mặt vì chiến lược (a) đạt điều kiện ở mục 3 |
+| B\* (đăng ký ngày 22/12/2026, trước khi đóng băng) | B với β = 1, λ = 0: tham số của phân tích bổ sung đợt 1 (`results/kaggle_2026-12-12/bo_sung/`), chọn trên validation theo NDCG@10 nhóm thưa, nhưng tiêu chí đó đặt ra sau khi đã xem test 1. Không chọn lại gì; test 2 dùng để xác nhận hoặc bác bỏ kết luận của mục 5.5 báo cáo (B\* hơn A ở nhóm thưa). Trên validation B\* có NDCG@10 toàn bộ thấp hơn A, nên kết quả test 1 có thể không lặp lại |
 | Bootstrap | 1.000 lần theo người dùng, khoảng tin cậy 95% |
 | LightGCN | 3 lớp, lr 0.001, reg 0.0001, 50 epoch, seed 0, không early stopping |
-| Commit đóng băng | [CHƯA ĐIỀN] |
-| Ngày chạy | [CHƯA ĐIỀN] |
+| Commit đóng băng | commit đầu tiên có dòng này (xem `git log -1 --format=%H -- results/thi_nghiem_2/giao_thuc.md`); notebook test 2 nhúng mã commit này vào `tham_so_da_dong_bang.json`. Khi merge vào `main` phải giữ nguyên commit (merge commit, không squash) |
+| Ngày chạy | ghi trong `REPORT_TN2_TEST.md` của lần chạy; chạy đúng một lần sau commit đóng băng |
 
 ## 9. Baseline năm 2025 (R12)
 

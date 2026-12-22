@@ -1,5 +1,5 @@
 {
-  "_ghi_chu": "Sinh bằng scripts/19_tham_so_chot.py từ kết quả validation: chiến lược (a) của R02 áp cho cả hai nhánh (giao thức mục 2 và 10), B-adapt theo R07, baseline 2025 theo R12/R13. Chưa đăng ký B* (chờ nhóm quyết định). Sửa file này bằng cách chạy lại script, không sửa tay.",
+  "_ghi_chu": "Sinh bằng scripts/19_tham_so_chot.py từ kết quả validation: chiến lược (a) của R02 áp cho cả hai nhánh (giao thức mục 2 và 10), B-adapt theo R07, baseline 2025 theo R12/R13. Có đăng ký B* (β = 1). Sửa file này bằng cách chạy lại script, không sửa tay.",
   "lexicon_version": "v3",
   "profile_variant": "goc",
   "lightgcn": {
@@ -81,6 +81,11 @@
       "gamma": 0.1,
       "lam": 0.1,
       "k": 1.0
+    },
+    "B*": {
+      "config": "B",
+      "beta": 1.0,
+      "lam": 0.0
     }
   },
   "baselines_2025": {
@@ -145,6 +150,14 @@
     [
       "D-new",
       "Q-new"
+    ],
+    [
+      "B*",
+      "A"
+    ],
+    [
+      "B*",
+      "B-new"
     ]
   ],
   "did_pairs": [
