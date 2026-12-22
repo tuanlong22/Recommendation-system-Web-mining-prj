@@ -26,9 +26,9 @@ Ghi α và công thức **trước** khi tính trên validation.
 | Mục tiêu kết hợp | J(β) = α · NDCG@10_dày / NDCG@10_dày(A) + (1 − α) · Recall@100_thưa / Recall@100_thưa(A) |
 | Lưới β | 0.1, 0.3, 0.5, 1, 2, 4 |
 | Quy tắc khi hòa | chọn β nhỏ hơn |
-| Chiến lược được chọn | [CHƯA ĐIỀN] |
-| β cho B-new (và λ) | [CHƯA ĐIỀN] |
-| β, γ, λ, k cho E-new | [CHƯA ĐIỀN] |
+| Chiến lược được chọn | (a) NDCG@10 toàn bộ trên validation, trung bình 3 seed (`results/thi_nghiem_2/r02_chon_beta/`, `so_sanh_chien_luoc.csv`) |
+| β cho B-new (và λ) | β = 0.3, λ = 0 |
+| β, γ, λ, k cho E-new | β = 0.1, γ = 0.1, λ = 0.1, k = 1 |
 | Commit ghi α | commit đầu tiên chứa file này |
 
 ## 3. β thích ứng theo người dùng (R07)

@@ -1,0 +1,47 @@
+{
+  "alpha": 0.5,
+  "betas": [
+    0.0,
+    0.1,
+    0.3,
+    0.5,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "so_seed": 3,
+  "chuan_hoa_A": {
+    "ndcg@10 dense": 0.017114058647584685,
+    "recall@100 sparse": 0.00466093317516805
+  },
+  "quy_tac_hoa": "chon beta nho hon",
+  "ket_qua": {
+    "a": {
+      "tieu_chi": "NDCG@10 toàn bộ",
+      "beta_B_new": 0.3,
+      "beta_tai_mep_luoi": false,
+      "combo_B_new": "B|beta0.3|lam0",
+      "combo_E_new": "E|beta0.1|gamma0.1|lam0.1|k1",
+      "diem_B_new": 0.00882534362367104,
+      "diem_E_new": 0.008690019523405318
+    },
+    "b": {
+      "tieu_chi": "Recall@100 nhóm thưa",
+      "beta_B_new": 4.0,
+      "beta_tai_mep_luoi": true,
+      "combo_B_new": "B|beta4|lam0",
+      "combo_E_new": "E|beta4|gamma0.1|lam0.1|k1",
+      "diem_B_new": 0.013417313706459613,
+      "diem_E_new": 0.010833535533268629
+    },
+    "c": {
+      "tieu_chi": "J (α = 0,5)",
+      "beta_B_new": 4.0,
+      "beta_tai_mep_luoi": true,
+      "combo_B_new": "B|beta4|lam0",
+      "combo_E_new": "E|beta4|gamma0.1|lam0.1|k1",
+      "diem_B_new": 1.8011205008071036,
+      "diem_E_new": 1.529012862816792
+    }
+  }
+}
