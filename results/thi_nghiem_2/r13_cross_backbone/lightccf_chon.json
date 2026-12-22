@@ -1,0 +1,58 @@
+{
+ "params": {
+  "tau": 0.36,
+  "ssl_lambda": 10.0
+ },
+ "nguồn": "R13",
+ "o_mep_luoi": true,
+ "epochs_by_seed": {
+  "0": 45,
+  "1": 60,
+  "2": 45
+ },
+ "val_by_seed": {
+  "0": {
+   "ndcg@10 all": 0.010988378256515,
+   "recall@20 all": 0.0243542613816848,
+   "recall@100 all": 0.0605383839946967,
+   "ndcg@10 dense": 0.0214006975359042,
+   "ndcg@10 sparse": 0.000753869226926,
+   "recall@100 sparse": 0.0113879003558718,
+   "hits@10 sparse": 7.0,
+   "median_best_rank sparse": 9518.5
+  },
+  "1": {
+   "ndcg@10 all": 0.010514138773911,
+   "recall@20 all": 0.0246508413018938,
+   "recall@100 all": 0.0594411938906426,
+   "ndcg@10 dense": 0.0205942056920752,
+   "ndcg@10 sparse": 0.0004592892664365,
+   "recall@100 sparse": 0.0117511862396204,
+   "hits@10 sparse": 7.0,
+   "median_best_rank sparse": 10026.5
+  },
+  "2": {
+   "ndcg@10 all": 0.0104874987110157,
+   "recall@20 all": 0.0248850961192385,
+   "recall@100 all": 0.0601399469983223,
+   "ndcg@10 dense": 0.0205845132162012,
+   "ndcg@10 sparse": 0.0005201566982502,
+   "recall@100 sparse": 0.0120625741399762,
+   "hits@10 sparse": 5.0,
+   "median_best_rank sparse": 9619.5
+  }
+ },
+ "base": {
+  "model": "lightgcn",
+  "dim": 64,
+  "layers": 3,
+  "lr": 0.001,
+  "reg": 0.0001,
+  "batch": 4096,
+  "epochs": 300,
+  "eval_every": 5,
+  "patience": 6,
+  "early_stop": true,
+  "seed": 0
+ }
+}

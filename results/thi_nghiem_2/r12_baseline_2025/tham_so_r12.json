@@ -1,0 +1,62 @@
+{
+ "LightCCF": {
+  "model": "lightccf",
+  "params": {
+   "tau": 0.28,
+   "ssl_lambda": 5.0
+  },
+  "best_epoch": 45,
+  "caged_updates": null,
+  "val": {
+   "ndcg@10 all": 0.0106474612992905,
+   "recall@20 all": 0.0246809558613371,
+   "recall@100 all": 0.0575787356483277,
+   "ndcg@10 dense": 0.0206451684349767,
+   "ndcg@10 sparse": 0.0007743757428738,
+   "recall@100 sparse": 0.0128150948991696,
+   "hits@10 sparse": 7.0,
+   "median_best_rank sparse": 11002.0
+  }
+ },
+ "CAGED": {
+  "model": "caged",
+  "params": {
+   "caged_eps": 0.001,
+   "caged_beta": 0.0
+  },
+  "best_epoch": 50,
+  "caged_updates": [
+   5,
+   10,
+   15,
+   25
+  ],
+  "val": {
+   "ndcg@10 all": 0.0083531220961311,
+   "recall@20 all": 0.0182084902139452,
+   "recall@100 all": 0.0488896755072281,
+   "ndcg@10 dense": 0.0167720002874289,
+   "ndcg@10 sparse": 0.0002965599051008,
+   "recall@100 sparse": 0.0040776986951364,
+   "hits@10 sparse": 2.0,
+   "median_best_rank sparse": 9771.5
+  },
+  "fixed": {
+   "caged_scvar": 1.0,
+   "caged_lr": 0.0005
+  }
+ },
+ "base": {
+  "model": "lightgcn",
+  "dim": 64,
+  "layers": 3,
+  "lr": 0.001,
+  "reg": 0.0001,
+  "batch": 4096,
+  "epochs": 300,
+  "eval_every": 5,
+  "patience": 6,
+  "early_stop": true,
+  "seed": 0
+ }
+}

@@ -80,9 +80,48 @@ Ghi α và công thức **trước** khi tính trên validation.
 
 | Mục | Giá trị |
 | --- | --- |
-| Cấu hình chạy | A, B, B-new, E-new, B-adapt (nếu có), PPR, Popularity |
-| Cặp so sánh đăng ký trước | B-new − A, E-new − B-new, B-new − B; thêm B-adapt − B-new nếu có |
+| Cấu hình chạy | A, B, B-new, E-new, B-adapt (nếu có), PPR, Popularity, LightCCF, CAGED |
+| Cặp so sánh đăng ký trước | B-new − A, E-new − B-new, B-new − B; thêm B-adapt − B-new nếu có; B-new − LightCCF, B-new − CAGED |
 | Bootstrap | 1.000 lần theo người dùng, khoảng tin cậy 95% |
 | LightGCN | 3 lớp, lr 0.001, reg 0.0001, 50 epoch, seed 0, không early stopping |
 | Commit đóng băng | [CHƯA ĐIỀN] |
 | Ngày chạy | [CHƯA ĐIỀN] |
+
+## 9. Baseline năm 2025 (R12)
+
+Ghi ngày 15/12/2026, trước khi chạy notebook R12.
+
+| Mục | Giá trị |
+| --- | --- |
+| Mô hình | LightCCF (SIGIR 2025), CAGED (CIKM 2025); cài trong `aspectrec/cf.py` |
+| Phần chung | dim 64, lr 0.001, reg 0.0001, batch 4096, seed 0, dừng sớm theo NDCG@10 validation như LightGCN |
+| Lưới LightCCF | 3 lớp; τ ∈ {0.2; 0.24; 0.28} × α ∈ {0.5; 1; 5} |
+| Lưới CAGED | 3 lớp; ε ∈ {0.001; 0.01; 0.1} × β ∈ {0; 1}; λ = 1, lr của VAE 0.0005, VAE ẩn 512–1024–512 |
+| Quy tắc chọn | NDCG@10 toàn bộ trên validation cao nhất; hòa thì lấy cấu hình đứng trước trong lưới (giống cách chọn baseline ở đợt 1) |
+| Học lại khi chấm | train + val (test 1) hoặc train + val + test (test 2), số epoch = epoch tốt nhất trên validation; CAGED phát lại lịch cập nhật đồ thị ghi ở validation |
+| Test 1 | chấm một lần để so với Bảng 2; không chọn gì từ kết quả này |
+| Cấu hình chọn (τ, α / ε, β, epoch, lịch cập nhật) | LightCCF: τ 0.28, α 5, 45 epoch. CAGED: ε 0.001, β 0, 50 epoch, cập nhật đồ thị ở epoch 5, 10, 15, 25 (`results/thi_nghiem_2/r12_baseline_2025/tham_so_r12.json`, chạy ngày 15/12/2026) |
+
+## 10. Thí nghiệm chéo backbone (R13)
+
+Ghi ngày 15/12/2026, sau khi có kết quả validation và test 1 của R12, **trước khi chạy notebook R13**. Không ai trong nhóm đã chạy PPR hay khía cạnh trên LightCCF.
+
+**Câu hỏi (RQ5).** PPR và tín hiệu khía cạnh có còn cải thiện gợi ý khi gộp với một backbone học tương phản (LightCCF) không, hay mức cải thiện ở đợt 1 chỉ là bù cho điểm yếu của LightGCN?
+
+| Mục | Giá trị |
+| --- | --- |
+| Nhánh A | LightGCN (cấu hình đã chốt) + PPR + khía cạnh: các cấu hình A, B-new, D-new, Q-new, E-new |
+| Nhánh B | LightCCF + PPR + khía cạnh: LightCCF, LCCF-B, LCCF-D, LCCF-Q, LCCF-E (cùng công thức gộp, chỉ thay điểm của backbone) |
+| Giữ nguyên | dữ liệu, cách chia, thành phần PPR và khía cạnh, xếp hạng trên toàn bộ sản phẩm (không có bước sinh ứng viên), bộ chấm, bootstrap |
+| Tối ưu backbone LightCCF | lưới R12 (9 cấu hình) mở rộng thêm 9 cấu hình: τ ∈ {0.32; 0.36} × α ∈ {1; 5; 10} và τ ∈ {0.2; 0.24; 0.28} × α = 10. Chọn trên cả 18 cấu hình theo NDCG@10 validation; hòa thì lấy cấu hình đứng trước (9 cấu hình R12 đứng trước). Không mở rộng thêm lần nữa; nếu cấu hình chọn lại nằm ở mép thì ghi là giới hạn |
+| Lý do mở rộng | cấu hình R12 chọn (τ 0.28, α 5) nằm ở mép lưới; LightGCN ở đợt 1 được chọn trong một lưới không chạm mép |
+| Seed | cấu hình LightCCF đã chọn học với seed 0, 1, 2, dừng sớm theo validation như LightGCN ở R03 |
+| Lưới gộp nhánh B | giống thí nghiệm 2: β ∈ {0.1; 0.3; 0.5; 1; 2; 4}, γ ∈ {0.1; 0.3; 0.5; 1}, λ ∈ {0.1; 0.3; 0.5}, k ∈ {1; 3}, chấm với cả 3 seed |
+| Chọn tham số gộp | cả hai nhánh dùng **đúng quy trình R02 chốt** cho B-new và E-new (mục 2), áp cho mọi cấu hình B, D, D′ (Q), E của từng nhánh; notebook R13 chỉ xuất lưới, không chọn |
+| Epoch khi chấm test 2 | LightCCF: epoch tốt nhất của seed 0 trên validation; baseline LightCCF của R12 dùng luôn cấu hình này |
+| So sánh trong nhánh (test 2) | LCCF-B − LightCCF, LCCF-E − LCCF-B, LCCF-D − LCCF-Q; nhánh A: B-new − A, E-new − B-new, D-new − Q-new |
+| So sánh giữa hai nhánh (test 2) | hiệu của hai hiệu, bootstrap ghép cặp theo người dùng: (LCCF-B − LightCCF) − (B-new − A) và (LCCF-E − LCCF-B) − (E-new − B-new) |
+| Chỉ số | NDCG@10 và Recall@100, nhóm toàn bộ, thưa, dày |
+| Dự đoán ghi trước | mức cải thiện của PPR trên LightCCF nhỏ hơn trên LightGCN (hiệu của hai hiệu âm), vì LightCCF đã tự tăng Recall@100 nhóm thưa khoảng 3 lần trên validation; khía cạnh không cải thiện ở cả hai nhánh |
+| Cách đọc kết quả | test 2 nhỏ (3.206 người dùng) nên hiệu của hai hiệu có thể không có ý nghĩa thống kê; khi đó báo cáo "chưa đủ bằng chứng", không kết luận là "không khác nhau" |
+| Cấu hình LightCCF chọn (τ, α, epoch theo seed) | τ 0.36, α 10 (nằm ở mép lưới mở rộng: ghi là giới hạn, không mở rộng thêm); epoch tốt nhất 45, 60, 45 với seed 0, 1, 2; test 2 học lại 45 epoch. Cấu hình này thay cấu hình R12 (τ 0.28, α 5) cho baseline LightCCF (`results/thi_nghiem_2/r13_cross_backbone/lightccf_chon.json`, chạy ngày 15/12/2026) |

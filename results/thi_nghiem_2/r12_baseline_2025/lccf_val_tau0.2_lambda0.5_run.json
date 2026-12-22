@@ -1,0 +1,104 @@
+{
+  "model": "lightccf",
+  "stage": "val",
+  "data": {
+    "n_learn_rows": 262332,
+    "n_learn_pairs": 262332,
+    "n_users": 41624,
+    "n_items": 78512,
+    "n_target_rows": 32792,
+    "n_new_users_skipped": 764,
+    "n_repeat_pairs_dropped": 0,
+    "n_eval_users": 12036,
+    "pct_sparse_items": 0.8680329121662931,
+    "truth_by_group": {
+      "dense": 12708,
+      "unseen": 10331,
+      "sparse": 6090
+    },
+    "users_by_group": {
+      "dense": 7350,
+      "sparse": 4496,
+      "unseen": 5850
+    }
+  },
+  "cutoff": 1674331381705,
+  "config": {
+    "model": "lightccf",
+    "dim": 64,
+    "layers": 3,
+    "lr": 0.001,
+    "reg": 0.0001,
+    "batch": 4096,
+    "epochs": 300,
+    "eval_every": 5,
+    "patience": 6,
+    "early_stop": true,
+    "seed": 0,
+    "tau": 0.2,
+    "ssl_lambda": 0.5,
+    "caged_eps": 0.01,
+    "caged_lr": 0.0005,
+    "caged_scvar": 1.0,
+    "caged_beta": 1.0,
+    "caged_hidden": [
+      512,
+      1024,
+      512
+    ],
+    "caged_batch": 2048,
+    "caged_updates": null
+  },
+  "best_epoch": 15,
+  "seconds": 253.5,
+  "summary": [
+    {
+      "group": "all",
+      "recall@10": 0.015402465612252917,
+      "recall@20": 0.02221765401185474,
+      "recall@50": 0.036187426910722714,
+      "recall@100": 0.05155974463847602,
+      "ndcg@10": 0.009940623625308348,
+      "median_best_rank": 3392.0,
+      "hits@10": 394,
+      "n_users": 12036,
+      "n_truth": 29129
+    },
+    {
+      "group": "sparse",
+      "recall@10": 0.0016681494661921709,
+      "recall@20": 0.004337188612099644,
+      "recall@50": 0.0075326215895610915,
+      "recall@100": 0.012740954922894425,
+      "ndcg@10": 0.0008612838145843391,
+      "median_best_rank": 13332.0,
+      "hits@10": 8,
+      "n_users": 4496,
+      "n_truth": 6090
+    },
+    {
+      "group": "dense",
+      "recall@10": 0.03171336888623803,
+      "recall@20": 0.04580984874802402,
+      "recall@50": 0.07433598505155023,
+      "recall@100": 0.1066776204069911,
+      "ndcg@10": 0.018987619335149253,
+      "median_best_rank": 1961.5,
+      "hits@10": 386,
+      "n_users": 7350,
+      "n_truth": 12708
+    },
+    {
+      "group": "unseen",
+      "recall@10": 0.0,
+      "recall@20": 0.0,
+      "recall@50": 0.0,
+      "recall@100": 0.0,
+      "ndcg@10": 0.0,
+      "median_best_rank": NaN,
+      "hits@10": 0,
+      "n_users": 5850,
+      "n_truth": 10331
+    }
+  ]
+}

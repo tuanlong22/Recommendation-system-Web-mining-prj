@@ -39,8 +39,10 @@ Các cấu hình chạy trên test 2:
 | E-new: như B-new, thêm khía cạnh (luật và hồ sơ tốt nhất trên validation) | Kiểm chứng vai trò của khía cạnh |
 | B-adapt: β thích ứng theo độ thưa của người dùng (R07) | Nếu R07 xong kịp |
 | PPR đứng riêng, Popularity | Tham chiếu |
+| LightCCF, CAGED (R12) | Baseline năm 2025, tham số chọn trên validation |
+| D-new, Q-new; LCCF-B, LCCF-D, LCCF-Q, LCCF-E (R13) | Thí nghiệm chéo backbone: hai nhánh LightGCN và LightCCF |
 
-Các cặp so sánh đăng ký trước: B-new − A, E-new − B-new, B-new − B. Nếu có R07 thì thêm B-adapt − B-new.
+Các cặp so sánh đăng ký trước: B-new − A, E-new − B-new, B-new − B. Nếu có R07 thì thêm B-adapt − B-new. R12 thêm B-new − LightCCF và B-new − CAGED. R13 thêm các cặp trong và giữa hai nhánh (giao thức, mục 10).
 
 ## 3. Các việc
 
@@ -134,6 +136,32 @@ Mã việc bắt đầu bằng R để không trùng với các việc T của p
 - **Đầu ra:** bảng F1 phát hiện, F1 bộ (khía cạnh, cảm xúc), macro-F1 cảm xúc; thời gian và chi phí ước tính nếu chạy trên 262 nghìn review; một đoạn cho Bảng 1 của báo cáo và câu trả lời Q&A.
 - **Phạm vi:** đây là thí nghiệm so sánh, pipeline chính vẫn dùng từ điển. Chỉ khi bản lai tốt hơn rõ trên cả dev và G2 thì mới chạy nó trên toàn bộ review và thử một biến thể E trên validation trong R10. LLM không chạy trên toàn bộ dữ liệu.
 
+### R12. Baseline năm 2025: LightCCF và CAGED
+
+- **Vì sao làm:** baseline mạnh nhất hiện có là LightGCN (2020). Nhóm cài lại hai mô hình đã bình duyệt năm 2025 để trả lời câu hỏi "sao không so với mô hình mới hơn":
+  - **LightCCF** (Zhang và cộng sự, SIGIR 2025): LightGCN cộng thêm loss tương phản gom láng giềng (NA), thiết kế cho dữ liệu rất thưa.
+  - **CAGED** (Que và cộng sự, CIKM 2025): LightGCN có trọng số gom láng giềng do một VAE có điều kiện ước lượng, cập nhật đồ thị theo động lượng để giảm thiên lệch độ phổ biến.
+- **Cách cài:** trong `aspectrec/cf.py`, dùng chung bộ chấm và cách lấy mẫu âm với LightGCN. Chỗ bài báo và code chính thức khác nhau thì theo code, trừ một điểm: code chính thức của CAGED cập nhật đồ thị khi Recall@20 trên **tập test** tăng. Ở đây điều kiện là NDCG@10 validation tăng (như bài báo); khi học lại với số epoch cố định thì phát lại đúng các epoch cập nhật đã ghi ở validation.
+- **Điều chỉnh so với bài báo:** kích thước embedding 64 (như LightGCN của nhóm, CAGED gốc dùng 256), LightCCF dùng 3 lớp (bài gốc tốt nhất ở 3 lớp trên Amazon-book, bộ thưa nhất). Lưới ε của CAGED thêm 0,1 vì nhóm học khoảng 50 epoch thay vì 800–1.000 epoch như bài gốc, nên với ε nhỏ đồ thị gần như không đổi.
+- **Làm gì:**
+  1. Chạy `notebooks/aspectrec_r12_baseline_2025.ipynb` trên Kaggle (dùng Dataset hiện có, mã nguồn mới đã nhúng trong notebook). Notebook chọn tham số trên validation theo lưới và quy tắc ghi ở `results/thi_nghiem_2/giao_thuc.md`, mục 9, rồi chấm test 1 một lần (không chọn gì từ test 1).
+  2. Lưu kết quả vào `results/thi_nghiem_2/r12_baseline_2025/`, điền mục 9 của giao thức và mục `baselines_2025` của `tham_so_chot.json`.
+  3. R10 chấm hai mô hình trên test 2 cùng các cấu hình khác.
+- **Đầu ra:** bảng validation của hai lưới, cấu hình chọn, bảng test 1, dòng LightCCF và CAGED trong bảng test 2.
+- **Có thể cắt** nếu thiếu thời gian (sau R07).
+
+### R13. Thí nghiệm chéo backbone: PPR và khía cạnh trên LightCCF
+
+- **Vì sao làm:** ở R12, LightCCF vượt LightGCN và mọi cấu hình của hệ thống. Câu hỏi còn mở là PPR và khía cạnh có còn giúp khi gộp với một backbone mạnh hơn không (RQ5), hay mức cải thiện ở đợt 1 chỉ là bù cho thiên lệch độ phổ biến của LightGCN.
+- **Thiết kế:** hai nhánh dùng cùng công thức gộp, cùng thành phần PPR và khía cạnh, cùng bộ chấm; chỉ khác điểm của backbone. Mỗi nhánh tự chọn tham số gộp trên validation theo cùng quy trình R02. Chi tiết đăng ký trước ở `results/thi_nghiem_2/giao_thuc.md`, mục 10.
+- **Làm gì:**
+  1. Chạy `notebooks/aspectrec_r13_cross_backbone.ipynb` trên Kaggle: mở rộng lưới LightCCF, chọn backbone, học 3 seed, chấm lưới gộp điểm của nhánh B trên validation.
+  2. Lưu kết quả vào `results/thi_nghiem_2/r13_cross_backbone/`; điền mục 10 của giao thức.
+  3. Khi R02 chốt quy trình chọn, áp cho cả hai nhánh để điền các cấu hình D-new, Q-new, LCCF-B, LCCF-D, LCCF-Q, LCCF-E trong `tham_so_chot.json`.
+  4. R10 chấm cả hai nhánh trên test 2, kèm bootstrap hiệu của hai hiệu.
+- **Đầu ra:** bảng lưới LightCCF mở rộng, đường β của hai nhánh trên validation, dòng của nhánh B trong bảng test 2, bảng hiệu của hai hiệu.
+- **Phụ thuộc:** R12 (xong), R02 (để chọn tham số gộp).
+
 ## 4. Thứ tự phụ thuộc
 
 ```
@@ -142,7 +170,8 @@ R01 ───┬─> R02 ──┐
        └─> R07 ──┤
 R05 ─> R04, R11 ─┼─> R10 (đóng băng, chạy test 2) ─> R09
 R06 ─────────────┤
-R08 ─────────────┘
+R08 ─────────────┤
+R12 ─> R13 ──────┘
 ```
 
 R02, R04, R06, R08, R11 bắt đầu được ngay. Riêng phần chấm G2 của R04 và R11 phải đợi R05 xong.
@@ -156,4 +185,4 @@ R02, R04, R06, R08, R11 bắt đầu được ngay. Riêng phần chấm G2 củ
 
 ## 6. Nếu thiếu thời gian
 
-Cắt theo thứ tự: R07, rồi R09, rồi phần LLM của R11 (giữ bản lai), rồi phần co hồ sơ về trung bình (shrinkage) của R06. Không cắt R01, R02, R10: thiếu ba việc này thì không có kết quả kiểm chứng nào.
+Cắt theo thứ tự: R07, rồi R12, rồi R09, rồi phần LLM của R11 (giữ bản lai), rồi phần co hồ sơ về trung bình (shrinkage) của R06. Không cắt R01, R02, R10: thiếu ba việc này thì không có kết quả kiểm chứng nào.

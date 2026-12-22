@@ -10,9 +10,23 @@
     "B-new": {"config": "B", "beta": null, "lam": 0.0},
     "E-new": {"config": "E", "beta": null, "gamma": null, "lam": null, "k": null},
     "B-adapt": {"config": "B", "lam": 0.0, "beta_by_group": {"≤3": null, "4–5": null, "≥6": null}},
-    "PPR": {"config": "PPR", "lam": 0.0}
+    "PPR": {"config": "PPR", "lam": 0.0},
+    "D-new": {"config": "D", "gamma": null, "k": null},
+    "Q-new": {"config": "D'", "gamma": null, "k": null},
+    "LCCF-B": {"config": "B", "backbone": "lightccf", "beta": null, "lam": 0.0},
+    "LCCF-D": {"config": "D", "backbone": "lightccf", "gamma": null, "k": null},
+    "LCCF-Q": {"config": "D'", "backbone": "lightccf", "gamma": null, "k": null},
+    "LCCF-E": {"config": "E", "backbone": "lightccf", "beta": null, "gamma": null, "lam": null, "k": null}
   },
-  "pairs": [["B-new", "A"], ["E-new", "B-new"], ["B-new", "B"], ["B-adapt", "B-new"]],
+  "baselines_2025": {
+    "LightCCF": {"model": "lightccf", "tau": null, "ssl_lambda": null, "epochs": null},
+    "CAGED": {"model": "caged", "caged_eps": null, "caged_beta": null, "caged_scvar": 1.0, "caged_lr": 0.0005,
+              "epochs": null, "caged_updates": null}
+  },
+  "pairs": [["B-new", "A"], ["E-new", "B-new"], ["B-new", "B"], ["B-adapt", "B-new"],
+            ["B-new", "LightCCF"], ["B-new", "CAGED"],
+            ["LCCF-B", "LightCCF"], ["LCCF-E", "LCCF-B"], ["LCCF-D", "LCCF-Q"], ["D-new", "Q-new"]],
+  "did_pairs": [["LCCF-B", "LightCCF", "B-new", "A"], ["LCCF-E", "LCCF-B", "E-new", "B-new"]],
   "explain_model": "E-new",
   "n_explanations": 60
 }
