@@ -133,7 +133,30 @@ Test 2 có 3.206 người dùng được chấm và 7.420 lượt mua mới, tro
 
 ### 5.8.2. Độ ổn định theo seed (R03)
 
-**[CHỜ]** Bảng trung bình ± độ lệch chuẩn của A, B, B\*, E, E\* trên validation và test 1 qua 3 seed (`results/thi_nghiem_2/tn2_val/on_dinh_seed_tong_hop.csv`), và nhận xét thứ hạng các cấu hình có đổi giữa các seed không (`thu_hang_theo_seed.csv`).
+Trong hệ thống, chỉ phần học LightGCN phụ thuộc seed (khởi tạo embedding và lấy mẫu âm); Opinion Mining, hồ sơ khía cạnh và PPR là tất định. Nhóm học lại LightGCN với ba seed 0, 1, 2, giữ nguyên cấu hình đã chọn và tham số của A, B, B\*, E, E\*, rồi chấm lại trên validation và test 1. Epoch tốt nhất của ba seed lần lượt là 50, 60, 85, mỗi seed mất 6,4; 7,2; 9,1 phút trên GPU Tesla T4 (`results/thi_nghiem_2/tn2_val/lightgcn_val_seeds.csv`).
+
+**Bảng 6. Trung bình ± độ lệch chuẩn qua 3 seed**
+
+| Giai đoạn | Cấu hình | NDCG@10 | Recall@20 | Recall@100 | Recall@100 thưa | NDCG@10 dày | Lượt trúng thưa |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Validation | A: LightGCN | 0,0085 ± 0,0001 | 0,0187 ± 0,0007 | 0,0486 ± 0,0008 | 0,0047 ± 0,0009 | 0,0171 ± 0,0003 | 3,7 ± 1,5 |
+| Validation | B (β = 0,1) | 0,0088 ± 0,0002 | 0,0192 ± 0,0005 | 0,0498 ± 0,0008 | 0,0049 ± 0,0011 | 0,0176 ± 0,0003 | 5,0 ± 1,0 |
+| Validation | **B\* (β = 1)** | 0,0078 ± 0,0003 | 0,0188 ± 0,0003 | 0,0523 ± 0,0001 | 0,0094 ± 0,0003 | 0,0150 ± 0,0006 | 14,7 ± 0,6 |
+| Validation | E (β = 0,1) | 0,0087 ± 0,0001 | 0,0192 ± 0,0006 | 0,0495 ± 0,0002 | 0,0049 ± 0,0010 | 0,0174 ± 0,0002 | 4,0 ± 1,0 |
+| Validation | **E\* (β = 1)** | 0,0080 ± 0,0003 | 0,0190 ± 0,0002 | 0,0522 ± 0,0002 | 0,0080 ± 0,0008 | 0,0158 ± 0,0007 | 10,3 ± 0,6 |
+| Test 1 | A: LightGCN | 0,0088 ± 0,0001 | 0,0203 ± 0,0004 | 0,0540 ± 0,0005 | 0,0018 ± 0,0002 | 0,0173 ± 0,0003 | 2,3 ± 1,5 |
+| Test 1 | B (β = 0,1) | 0,0091 ± 0,0000 | 0,0209 ± 0,0005 | 0,0554 ± 0,0006 | 0,0025 ± 0,0003 | 0,0178 ± 0,0001 | 2,7 ± 0,6 |
+| Test 1 | **B\* (β = 1)** | 0,0093 ± 0,0002 | 0,0212 ± 0,0004 | 0,0574 ± 0,0007 | 0,0061 ± 0,0005 | 0,0179 ± 0,0003 | 8,0 ± 0,0 |
+| Test 1 | E (β = 0,1) | 0,0090 ± 0,0001 | 0,0203 ± 0,0003 | 0,0550 ± 0,0003 | 0,0021 ± 0,0003 | 0,0176 ± 0,0001 | 2,0 ± 1,0 |
+| Test 1 | **E\* (β = 1)** | 0,0093 ± 0,0001 | 0,0212 ± 0,0004 | 0,0571 ± 0,0011 | 0,0043 ± 0,0005 | 0,0181 ± 0,0002 | 7,0 ± 0,0 |
+
+Nguồn: `results/thi_nghiem_2/tn2_val/on_dinh_seed_tong_hop.csv`.
+
+**Ba seed cho kết quả gần như trùng nhau.** Độ lệch chuẩn tương đối của NDCG@10 toàn bộ từ 0,5% đến 4,1% tùy cấu hình; các chỉ số chính đều nằm trong khoảng ±0,0003. Các khác biệt có ý nghĩa ở mục 5.2–5.5 (B\* và E\* hơn A ở Recall@100 nhóm thưa; B và E hơn A ở NDCG@10 toàn bộ) đều lặp lại ở cả ba seed. Chỉ những cặp vốn đã ngang nhau mới đổi chỗ thứ hạng: B và E trên validation, B\* và E\* trên test 1; cả hai lần, chênh lệch NDCG@10 toàn bộ đều nhỏ hơn độ lệch chuẩn (0,0001 so với 0,0002). Ở test 1, với B\* và E\*, lượt trúng nhóm thưa giống hệt nhau ở cả ba seed (8,0 ± 0,0 và 7,0 ± 0,0), còn A và E dao động 1–4 lượt.
+
+**Recall@100 nhóm thưa dao động tương đối rộng hơn** (8–22% theo độ lệch chuẩn), vì nhóm này chỉ có vài lượt trúng mỗi lần chấm. Dù vậy, chênh lệch giữa B\* và A ở test 1 vẫn lớn hơn nhiều so với dao động seed: 0,0061 ± 0,0005 so với 0,0018 ± 0,0002, chênh 0,0042 tức khoảng 8 lần độ lệch chuẩn gộp. Kết luận của mục 5.5 rằng B\* hơn E\* ở Recall@100 nhóm thưa cũng giữ nguyên ở cả ba seed (B\* 0,0055–0,0064 so với E\* 0,0040–0,0049).
+
+Vì vậy độ dao động theo seed không đổi kết luận nào của phần đánh giá, và nhỏ hơn khoảng tin cậy bootstrap ở mục 5.2. Giới hạn ở mục 5.7 về "một hạt giống ngẫu nhiên" được trả lời ở đây cho phần học LightGCN; thay đổi mốc thời gian và bootstrap vẫn là hai nguồn dao động riêng, chưa gộp vào bảng này.
 
 ### 5.8.3. Chọn β: ba chiến lược (R02)
 
