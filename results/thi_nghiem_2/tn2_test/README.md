@@ -21,7 +21,7 @@ So với các kết luận của đợt 1 (mục 5.2–5.5 báo cáo) và các d
 | B\* hơn A ở nhóm thưa (mục 5.5, phân tích bổ sung) | **Không lặp lại** | B\* − A, Recall@100 thưa: −0,0005, khoảng [−0,0032; 0,0022] |
 | B\* hơn A ở NDCG@10 toàn bộ | **Xác nhận** | B\* − A: +0,0015, khoảng [0,0004; 0,0026] |
 | B\* khác B-new | Không khác | mọi chỉ số đều có khoảng chứa 0 |
-| β theo nhóm người dùng (B-adapt) giúp thêm | **Không** | B-adapt − B-new: Recall@100 −0,0018, khoảng [−0,0032; −0,0006]; NDCG@10 không khác |
+| β theo nhóm người dùng (B-adapt) giúp thêm | **Không** | B-adapt − B-new: Recall@100 −0,0018, khoảng [−0,0032; −0,0005]; NDCG@10 không khác |
 | LightCCF mạnh hơn hệ thống | **Xác nhận** | B-new − LightCCF: Recall@20 −0,0050, Recall@100 −0,0099, đều có ý nghĩa; NDCG@10 −0,0010, khoảng [−0,0027; 0,0006] |
 | CAGED không hơn LightGCN | **Xác nhận** | B-new − CAGED: NDCG@10 +0,0014, khoảng [0,0006; 0,0024]; CAGED gần trùng A ở mọi chỉ số |
 | PPR vẫn giúp trên LightCCF | **Có, nhưng ít hơn** | LCCF-B − LightCCF: NDCG@10 +0,0005, khoảng [0,0002; 0,0010]; Recall@100 không có ý nghĩa |

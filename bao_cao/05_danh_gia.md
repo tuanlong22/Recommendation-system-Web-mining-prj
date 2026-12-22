@@ -89,7 +89,7 @@ Mục này chấm trên test ba cấu hình đã có tham số chọn trên vali
 
 **Mức trùng top-20 trên 2.000 người dùng test** khẳng định lại số trên validation. PPR λ = 0 chỉ trùng 5% với Popularity, còn LightGCN trùng 19%. Thêm nút khía cạnh (λ = 0,1) đẩy mức trùng với Popularity lên 15%, dù hai bản PPR vẫn trùng nhau 81%. Đây là bằng chứng thêm cho giải thích ở RQ2: nút khía cạnh kéo bước ngẫu nhiên về phía sản phẩm phổ biến.
 
-**Kết luận cho H4.** Theo đúng định nghĩa đã đăng ký, H4 không đạt với E chọn theo NDCG@10 toàn bộ. Nếu chọn trọng số theo nhóm thưa thì E\* đạt cả hai vế của H4: hơn LightGCN có ý nghĩa ở nhóm thưa và không kém ở nhóm dày. Tuy vậy, phần cải thiện đến từ PPR trên đồ thị người dùng–sản phẩm; bỏ hẳn khía cạnh (B\*) còn tốt hơn. Kết luận này đến từ phân tích sau khi xem test, nên mình chỉ nêu là gợi ý cho lần làm tiếp: chọn β theo một mục tiêu có tính đến nhóm thưa, chứ không tuyên bố là kết quả chính.
+**Kết luận cho H4.** Theo đúng định nghĩa đã đăng ký, H4 không đạt với E chọn theo NDCG@10 toàn bộ. Nếu chọn trọng số theo nhóm thưa thì E\* đạt cả hai vế của H4: hơn LightGCN có ý nghĩa ở nhóm thưa và không kém ở nhóm dày. Tuy vậy, phần cải thiện đến từ PPR trên đồ thị người dùng–sản phẩm; bỏ hẳn khía cạnh (B\*) còn tốt hơn. Kết luận này đến từ phân tích sau khi xem test, nên mình chỉ nêu là gợi ý cho lần làm tiếp: chọn β theo một mục tiêu có tính đến nhóm thưa, chứ không tuyên bố là kết quả chính. Test 2 sau đó không xác nhận lợi ích của B\* ở nhóm thưa (mục 5.8.6).
 
 ## 5.6. Lời giải thích
 
@@ -204,7 +204,53 @@ Hai quy tắc được sửa trước khi xem kết quả theo nhóm. Một là 
 
 ### 5.8.6. Kết quả trên test 2 (R10)
 
-**[CHỜ]** Bảng các cấu hình A, B, B-new, E-new, B-adapt (nếu dùng), PPR và Popularity (`results/thi_nghiem_2/tn2_test/bang_test2.csv`), và bootstrap cho các cặp đăng ký trước: B-new − A, E-new − B-new, B-new − B, B-adapt − B-new (`bootstrap_test2.csv`). Ghi rõ kết luận nào của mục 5.2–5.5 được xác nhận, kết luận nào không.
+Test 2 được chạy đúng một lần ngày 22/12/2026, từ commit đóng băng giao thức, với mọi tham số lấy từ `results/thi_nghiem_2/tham_so_chot.json`. Một lần chạy trước đó dừng ở bước kiểm tra gói dữ liệu, trước khi đọc test 2, nên không có số nào bị xem trước. Ngoài A, B, E, PPR và Popularity của đợt 1, test 2 chấm thêm B-new và E-new (chiến lược (a), mục 5.8.3), B-adapt (mục 5.8.4), B\* (đăng ký để kiểm chứng mục 5.5), hai baseline năm 2025 là LightCCF và CAGED, và nhánh gộp trên LightCCF. Kết quả lưu ở `results/thi_nghiem_2/tn2_test/`.
+
+**Bảng 8. Kết quả trên test 2**
+
+| Mô hình | NDCG@10 toàn bộ | Recall@100 toàn bộ | NDCG@10 dày | Recall@100 thưa | Trúng top-10, thưa | Thứ hạng trung vị, thưa |
+| --- | --- | --- | --- | --- | --- | --- |
+| Popularity | 0,0016 | 0,0199 | 0,0027 | 0,0000 | 0 | 24.453 |
+| CAGED | 0,0063 | 0,0473 | 0,0114 | 0,0032 | 1 | 7.937 |
+| LightCCF | 0,0087 | 0,0624 | 0,0165 | 0,0056 | 0 | 5.409 |
+| PPR đứng riêng | 0,0064 | 0,0429 | 0,0111 | 0,0052 | 2 | 11.981 |
+| A: LightGCN | 0,0063 | 0,0472 | 0,0113 | 0,0032 | 1 | 7.977 |
+| B (β = 0,1) | 0,0073 | 0,0485 | 0,0128 | 0,0041 | 1 | 7.974 |
+| B-new (β = 0,3) | 0,0077 | 0,0524 | 0,0132 | 0,0041 | 2 | 7.970 |
+| B-adapt | 0,0076 | 0,0507 | 0,0131 | 0,0041 | 2 | 7.970 |
+| B\* (β = 1) | 0,0077 | 0,0535 | 0,0134 | 0,0027 | 2 | 8.017 |
+| E-new | 0,0066 | 0,0483 | 0,0117 | 0,0041 | 1 | 8.073 |
+| LCCF-B: LightCCF + PPR | **0,0093** | **0,0637** | **0,0171** | **0,0064** | 1 | 5.434 |
+| LCCF-E: LightCCF + PPR + khía cạnh | 0,0091 | 0,0630 | 0,0168 | 0,0060 | 1 | 5.470 |
+
+Nguồn: `results/thi_nghiem_2/tn2_test/bang_test2.csv`, có thêm Recall@20 và các cấu hình D-new, Q-new, LCCF-D, LCCF-Q. Chữ đậm là giá trị cao nhất của bốn cột chỉ số đầu.
+
+**Bảng 9. Kết luận của đợt 1 khi kiểm chứng trên test 2** (bootstrap 1.000 lần theo người dùng, khoảng tin cậy 95%)
+
+| Kết luận của đợt 1 | Cặp so sánh trên test 2 | Chênh lệch [khoảng tin cậy] | Kết quả |
+| --- | --- | --- | --- |
+| PPR tăng NDCG@10 toàn bộ (mục 5.2) | B-new − A | +0,0015 [0,0006; 0,0024] | **Xác nhận** |
+| PPR tăng Recall@100 nhóm thưa (mục 5.2) | B-new − A | +0,0008 [0,0000; 0,0024] | Chưa đủ bằng chứng |
+| Khía cạnh không giúp thêm ngoài PPR (mục 5.2) | E-new − B-new, NDCG@10 | −0,0011 [−0,0018; −0,0005] | **Xác nhận**, E-new còn kém hơn |
+| S_Aspect hơn Q(i) ở Recall@100 toàn bộ (RQ3) | D-new − Q-new | +0,0008 [−0,0008; 0,0028] | Không lặp lại |
+| B\* hơn A ở Recall@100 nhóm thưa (mục 5.5) | B\* − A | −0,0005 [−0,0032; 0,0022] | **Không lặp lại** |
+| B\* hơn A ở NDCG@10 toàn bộ (mục 5.5) | B\* − A | +0,0015 [0,0004; 0,0026] | Xác nhận |
+
+Nguồn: `results/thi_nghiem_2/tn2_test/bootstrap_test2.csv`.
+
+**PPR cải thiện độ chính xác chung, cả trên một tháng dữ liệu mới.** B-new hơn A 24% ở NDCG@10 toàn bộ, và Recall@100 toàn bộ cũng tăng có ý nghĩa (+0,0052, khoảng [0,0029; 0,0082]). Đây là kết luận vững nhất của đề tài: nó đúng trên test 1, trên ba seed (mục 5.8.2) và trên test 2. β = 0,3 do chiến lược (a) chọn hơn β = 0,1 cũ ở Recall@100 toàn bộ (B-new − B: +0,0039, khoảng [0,0021; 0,0061]); ở NDCG@10 thì chưa phân biệt được.
+
+**Nhóm thưa gần như không kiểm định được trên test 2.** Với 1.231 người dùng mua sản phẩm thưa, mọi cấu hình chỉ trúng 0–2 lượt trong top-10. Sáu cấu hình B, B-new, B-adapt, E-new, D-new, Q-new có cùng Recall@100 nhóm thưa (0,0041), và không cặp nào có khác biệt có ý nghĩa ở nhóm thưa. Theo giao thức, các ô này ghi là "chưa đủ bằng chứng", không phải "không khác nhau".
+
+**Kết luận của mục 5.5 không được xác nhận.** Ở test 1, B\* có Recall@100 nhóm thưa gần gấp 4 lần A. Ở test 2, con số này của B\* là 0,0027, còn thấp hơn A (0,0032). β = 1 được chọn theo một tiêu chí đặt ra sau khi đã xem test 1, và đây chính là trường hợp test 2 được dựng ra để kiểm tra. Vì vậy nhóm coi lợi ích của B\* ở nhóm thưa là chưa được chứng minh; phần còn lại của B\* (hơn A ở NDCG@10 toàn bộ) chỉ ngang B-new. β theo nhóm người dùng cũng không giúp: B-adapt kém B-new ở Recall@100 toàn bộ (−0,0018, khoảng [−0,0032; −0,0005]).
+
+**Tín hiệu khía cạnh làm giảm chất lượng xếp hạng.** E-new kém B-new có ý nghĩa ở cả NDCG@10 và Recall@100 toàn bộ (−0,0041, khoảng [−0,0067; −0,0019]), còn D-new không khác Q-new. Ở đợt 1, E chỉ ngang B; test 2 cho thấy rõ hơn rằng thêm S_Aspect vào điểm gộp có hại. Trong hệ thống, khía cạnh vì vậy chỉ còn vai trò tạo lời giải thích (mục 5.6 và 5.8.7).
+
+**Baseline năm 2025.** LightCCF mạnh nhất trong các mô hình đứng riêng. B-new chưa phân biệt được với LightCCF ở NDCG@10 (−0,0010, khoảng [−0,0027; 0,0006]) nhưng kém rõ ở Recall@100 (−0,0099, khoảng [−0,0162; −0,0039]). LightCCF đưa sản phẩm thưa đúng lên thứ hạng trung vị 5.409, so với 7.977 của LightGCN, nhưng không trúng lượt nào trong top-10 nhóm thưa. CAGED gần trùng LightGCN ở mọi chỉ số, nên B-new hơn CAGED gần đúng bằng mức hơn A (NDCG@10 +0,0014, khoảng [0,0006; 0,0024]).
+
+**Gộp PPR và khía cạnh vào LightCCF (RQ5).** Nhánh này dùng cùng công thức gộp và chỉ thay điểm của backbone (giao thức, mục 10). PPR vẫn tăng NDCG@10 trên LightCCF (LCCF-B − LightCCF: +0,0005, khoảng [0,0002; 0,0010]), và LCCF-B có NDCG@10 cao nhất trong mọi cấu hình (0,0093). Tuy vậy, mức tăng chỉ bằng khoảng một phần ba mức tăng trên LightGCN. Hiệu của hai hiệu âm có ý nghĩa ở cả NDCG@10 (−0,0010, khoảng [−0,0018; −0,0001]) và Recall@100 (−0,0039, khoảng [−0,0070; −0,0010]), đúng như dự đoán ghi trước: một phần lợi ích của PPR ở đợt 1 là bù cho điểm yếu của LightGCN. Khía cạnh không giúp ở nhánh nào: LCCF-E không khác LCCF-B, và LCCF-D không khác LCCF-Q. Mức hại của khía cạnh nhỏ hơn trên LightCCF (hiệu của hai hiệu ở NDCG@10 là +0,0009, khoảng [0,0003; 0,0017]). Nguồn: `bootstrap_hieu_hai_hieu_test2.csv`.
+
+**Giới hạn.** Test 2 nhỏ hơn test 1 (3.206 so với 11.650 người dùng). Nhóm kiểm định 12 cặp và 2 hiệu của hai hiệu mà không hiệu chỉnh cho nhiều phép so sánh. Vì vậy các kết luận "xác nhận" ở trên chỉ dựa vào NDCG@10 và Recall@100 nhóm toàn bộ, là các chỉ số chính đã ghi trước. Mức trùng top-20 với Popularity giữ đúng thứ tự của đợt 1: LightGCN 16%, PPR λ = 0 8%, PPR λ = 0,1 22% (`trung_top20_pop.json`).
 
 ### 5.8.7. Lời giải thích trên test 2 (R09)
 
