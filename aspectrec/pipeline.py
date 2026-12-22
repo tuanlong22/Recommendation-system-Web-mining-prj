@@ -209,6 +209,35 @@ def bootstrap(per_user: dict[str, pd.DataFrame], pairs=PAIRS, metric_names=("ndc
     return pd.DataFrame(rows)
 
 
+def bootstrap_did(per_user: dict[str, pd.DataFrame], quads, metric_names=("ndcg@10", "recall@100"),
+                  groups=("all", "sparse", "dense"), n: int = 1000, seed: int = 0) -> pd.DataFrame:
+    """Hiệu của hai hiệu theo người dùng, (x1 − y1) − (x2 − y2), bootstrap ghép cặp (thí nghiệm chéo backbone, R13).
+
+    quads: các bộ (x1, y1, x2, y2). Chỉ dùng người dùng có mặt ở cả bốn mô hình trong cùng nhóm.
+    """
+    rows = []
+    for quad in quads:
+        if any(c not in per_user for c in quad):
+            continue
+        m = None
+        for tag, c in zip(("x1", "y1", "x2", "y2"), quad, strict=True):
+            d = per_user[c][["u", "group", *metric_names]].rename(columns={k: f"{k}_{tag}" for k in metric_names})
+            m = d if m is None else m.merge(d, on=["u", "group"])
+        x1, y1, x2, y2 = quad
+        for g in groups:
+            sub = m[m.group == g]
+            if sub.empty:
+                continue
+            for met in metric_names:
+                d1 = (sub[f"{met}_x1"] - sub[f"{met}_y1"]).to_numpy()
+                d2 = (sub[f"{met}_x2"] - sub[f"{met}_y2"]).to_numpy()
+                mean, lo, hi = metrics.bootstrap_ci(d1 - d2, n=n, seed=seed)
+                rows.append({"so sánh": f"({x1} − {y1}) − ({x2} − {y2})", "group": g, "metric": met,
+                             "hiệu 1": float(d1.mean()), "hiệu 2": float(d2.mean()), "delta": mean, "ci_low": lo,
+                             "ci_high": hi, "n_users": len(sub), "có ý nghĩa": bool(lo > 0 or hi < 0)})
+    return pd.DataFrame(rows)
+
+
 def metrics_long(per_user: dict[str, pd.DataFrame], n: int = 1000, seed: int = 0,
                  metric_names=("recall@10", "recall@20", "recall@100", "ndcg@10")) -> pd.DataFrame:
     """Bảng metrics cho demo: trung bình và khoảng tin cậy bootstrap 95% của từng mô hình, nhóm, chỉ số."""

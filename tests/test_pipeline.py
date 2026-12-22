@@ -112,3 +112,21 @@ def test_adaptive_beta_matches_scalar_when_constant(world):
     assert (r.loc["B-adapt-0", cols] == r.loc["A", cols]).all()
     with pytest.raises(ValueError):
         P.table_from_params({"B-adapt": params["B-adapt"]})
+
+
+def test_bootstrap_did_matches_manual():
+    rng = np.random.default_rng(1)
+    users = np.arange(30)
+    frames = {}
+    for name in ("x1", "y1", "x2", "y2", "lẻ"):
+        v = rng.random(30)
+        frames[name] = pd.DataFrame({"u": users, "group": "all", "ndcg@10": v, "recall@100": v / 2})
+    frames["y2"] = frames["y2"].iloc[:25]  # người dùng 25–29 thiếu ở y2: phải bị loại
+    out = P.bootstrap_did(frames, [("x1", "y1", "x2", "y2"), ("x1", "y1", "x2", "không có")], groups=("all",), n=200)
+    assert len(out) == 2 and set(out.metric) == {"ndcg@10", "recall@100"}
+    r = out.set_index("metric").loc["ndcg@10"]
+    f = {k: d.set_index("u")["ndcg@10"].loc[:24] for k, d in frames.items()}
+    manual = ((f["x1"] - f["y1"]) - (f["x2"] - f["y2"])).mean()
+    assert r["delta"] == pytest.approx(manual) and r["n_users"] == 25
+    assert r["hiệu 1"] - r["hiệu 2"] == pytest.approx(manual)
+    assert r["ci_low"] <= r["delta"] <= r["ci_high"]

@@ -730,6 +730,441 @@ Path("notebooks/aspectrec_tn2_validation.ipynb").write_text(json.dumps(nb3, ensu
 print("ok thí nghiệm 2 validation", len(tn2))
 
 # ======================================================================================
+# R12: hai baseline năm 2025 (LightCCF, CAGED). Validation để chọn tham số, rồi chấm lại test 1.
+# Mã nguồn mới được nhúng vào notebook (ghi đè lên bản trong gói dữ liệu), nên sửa aspectrec/cf.py,
+# scripts/11_train_cf.py hoặc tests/test_cf_torch.py thì phải chạy lại script này.
+# ======================================================================================
+import base64  # noqa: E402
+
+R12_FILES = ["aspectrec/cf.py", "scripts/11_train_cf.py", "tests/test_cf_torch.py"]
+R12_OVERLAY = {f: base64.b64encode(Path(f).read_bytes().replace(b"\r\n", b"\n")).decode("ascii") for f in R12_FILES}
+_lv = json.load(open("results/thi_nghiem_2/tn2_val/run_lgcn_val_seed0.json", encoding="utf-8"))
+R12 = {
+    "lightgcn": EMBED["lightgcn"],
+    "lgcn_val_seed0": {x["group"]: {m: x[m] for m in ("ndcg@10", "recall@100")} for x in _lv["summary"]},
+    "bang2": EMBED["bang2"],
+    # Lưới đăng ký trước trong results/thi_nghiem_2/giao_thuc.md, mục 9
+    "lccf_grid": [{"tau": t, "ssl_lambda": a} for t in (0.2, 0.24, 0.28) for a in (0.5, 1.0, 5.0)],
+    "caged_grid": [{"caged_eps": e, "caged_beta": b} for e in (0.001, 0.01, 0.1) for b in (0.0, 1.0)],
+}
+R12_SRC = json.dumps(R12, ensure_ascii=False, indent=1)
+
+r12 = [
+md("""
+# AspectRec, R12: hai baseline năm 2025 (khoảng 2,5 giờ GPU)
+
+Notebook này cài và chạy hai baseline mới để so với LightGCN (`docs/KE_HOACH_THI_NGHIEM_2.md`, mục R12). **Nó không đọc tập test 2.**
+
+| Mô hình | Bài báo | Ý chính |
+| --- | --- | --- |
+| LightCCF | Zhang và cộng sự, SIGIR 2025 | LightGCN + loss tương phản gom láng giềng (NA), dành cho dữ liệu rất thưa |
+| CAGED | Que và cộng sự, CIKM 2025 | LightGCN có trọng số gom láng giềng do một VAE có điều kiện ước lượng, giảm thiên lệch độ phổ biến |
+
+| Phần | Việc |
+| --- | --- |
+| 0 | Học lại LightGCN seed 0 trên train: phải ra đúng số của thí nghiệm 2 (kiểm tra môi trường) |
+| 1 | LightCCF trên validation: lưới τ ∈ {0.2; 0.24; 0.28} × α ∈ {0.5; 1; 5}, 3 lớp |
+| 2 | CAGED trên validation: lưới ε ∈ {0.001; 0.01; 0.1} × β ∈ {0; 1}, λ = 1 |
+| 3 | Chọn cấu hình có NDCG@10 validation cao nhất cho mỗi mô hình (hòa thì lấy cấu hình đứng trước trong lưới) |
+| 4 | Học lại hai cấu hình đã chọn trên train + val với đúng số epoch đã chọn, chấm test 1 **một lần** |
+
+Phần 4 không chọn gì từ kết quả test 1; báo cáo phải ghi đây là so sánh trên test 1 đã dùng. Kết quả kiểm chứng chính là test 2, chạy cùng các cấu hình khác ở R10.
+
+Mã nguồn của hai mô hình được nhúng sẵn trong notebook và ghi đè lên bản trong gói dữ liệu, nên **dùng được Dataset `aspectrec_colab` hiện có**, không cần tải lại.
+
+**Cách chạy trên Kaggle:** *File → Import Notebook*, chọn file này. *Add Input*: Dataset `aspectrec_colab`. *Settings → Accelerator → GPU T4 x2*. *Save Version → Save & Run All (Commit) → Save*. Chạy xong vào tab *Output*, tải `r12_gui_lai.zip` và `REPORT_R12.md`. Nếu phiên chạy báo lỗi, mở tab *Logs* của phiên bản đó và gửi lại đoạn cuối.
+"""),
+cells[1], cells[2],
+code("""
+# ===== Mã nguồn R12 (nhúng sẵn): ghi đè lên bản trong gói dữ liệu =====
+import base64, hashlib
+OVERLAY = json.loads(r'''""" + json.dumps(R12_OVERLAY) + """''')
+for rel, b64 in OVERLAY.items():
+    raw = base64.b64decode(b64)
+    with open(f"{CODE}/{rel}", "wb") as f:
+        f.write(raw)
+    print("Ghi đè", rel, hashlib.sha256(raw).hexdigest()[:12])
+"""),
+cells[3], cells[4],
+code("""
+# ===== Tham số và hàm dùng chung =====
+import pandas as pd
+from aspectrec import pipeline as P
+pd.set_option("display.width", 220)
+
+R12 = json.loads(r'''""" + R12_SRC + """''')
+C = R12["lightgcn"]["config"]
+OUT = f"{RUNS}/r12"
+os.makedirs(OUT, exist_ok=True)
+BASE = f"--dim {C['dim']} --layers {C['layers']} --lr {C['lr']} --reg {C['reg']} --batch {C['batch']} --seed 0"
+METRICS = ["ndcg@10 all", "recall@20 all", "recall@100 all", "ndcg@10 dense", "ndcg@10 sparse", "recall@100 sparse",
+           "hits@10 sparse", "median_best_rank sparse"]
+
+def run11(name, args, stage="val"):
+    out = f"{RUNS}/{name}"
+    if os.path.exists(f"{out}/run.json"):
+        print("Đã có, bỏ qua:", name)
+        return out
+    print("=" * 25, name, "=" * 25)
+    sh(f'python scripts/11_train_cf.py "{DATA}" --stage {stage} {args} --out "{out}"')
+    return out
+
+def flags(params):
+    return " ".join(f"--{k.replace('_', '-')} {v}" for k, v in params.items())
+
+def tag(params):
+    return "_".join(f"{k.replace('caged_', '').replace('ssl_', '')}{v:g}" for k, v in params.items())
+
+def row_of(d, **extra):
+    r = json.load(open(f"{d}/run.json", encoding="utf-8"))
+    w = P._wide(pd.read_csv(f"{d}/summary.csv"))
+    return {**extra, "best_epoch": r.get("best_epoch"), "phút": round(r["seconds"] / 60, 1),
+            **{m: w.get(m) for m in METRICS}, "caged_updates": r.get("caged_updates")}
+"""),
+md("""
+## Phần 0. LightGCN seed 0 trên validation (kiểm tra môi trường)
+"""),
+code("""
+T0 = time.time()
+lg = run11("lgcn_val_seed0", f"--model lightgcn {BASE}")
+lg_row = row_of(lg, model="LightGCN")
+ref = R12["lgcn_val_seed0"]["all"]["ndcg@10"]
+diff = abs(lg_row["ndcg@10 all"] - ref)
+print(f"LightGCN NDCG@10 validation = {lg_row['ndcg@10 all']:.6f} (thí nghiệm 2: {ref:.6f}, lệch {diff:.1e})")
+if diff > 1e-4:
+    print("CHÚ Ý: LightGCN lệch so với thí nghiệm 2. Vẫn chạy tiếp; gửi lại kèm dòng này.")
+print(f"Phần 0 xong sau {(time.time() - T0) / 60:.0f} phút")
+"""),
+md("""
+## Phần 1. LightCCF trên validation
+"""),
+code("""
+T1 = time.time()
+rows = []
+for p in R12["lccf_grid"]:
+    d = run11(f"lccf_val_{tag(p)}", f"--model lightccf {BASE} {flags(p)}")
+    rows.append(row_of(d, model="LightCCF", **p))
+lccf = pd.DataFrame(rows)
+lccf.to_csv(f"{OUT}/lightccf_val.csv", index=False)
+display(lccf.drop(columns="caged_updates").round(4))
+print(f"Phần 1 xong sau {(time.time() - T1) / 60:.0f} phút")
+"""),
+md("""
+## Phần 2. CAGED trên validation
+
+Đồ thị được cập nhật mỗi lần NDCG@10 validation tăng (code gốc dùng tập test cho việc này; ở đây dùng validation như bài báo). Các epoch cập nhật trước epoch tốt nhất được ghi lại để phát lại khi học trên train + val.
+"""),
+code("""
+T2 = time.time()
+rows = []
+for p in R12["caged_grid"]:
+    d = run11(f"caged_val_{tag(p)}", f"--model caged {BASE} {flags(p)} --caged-scvar 1.0 --caged-lr 0.0005")
+    rows.append(row_of(d, model="CAGED", **p))
+caged = pd.DataFrame(rows)
+caged.to_csv(f"{OUT}/caged_val.csv", index=False)
+display(caged.round(4))
+print(f"Phần 2 xong sau {(time.time() - T2) / 60:.0f} phút")
+"""),
+md("""
+## Phần 3. Chọn cấu hình theo NDCG@10 validation
+"""),
+code("""
+def pick(df, keys):
+    r = df.loc[df["ndcg@10 all"].idxmax()]  # idxmax lấy dòng đầu tiên khi hòa
+    return {"params": {k: float(r[k]) for k in keys}, "best_epoch": int(r["best_epoch"]),
+            "caged_updates": r["caged_updates"] if isinstance(r["caged_updates"], list) else None,
+            "val": {m: float(r[m]) for m in METRICS}}
+
+chosen = {"LightCCF": {"model": "lightccf", **pick(lccf, ["tau", "ssl_lambda"])},
+          "CAGED": {"model": "caged", **pick(caged, ["caged_eps", "caged_beta"]),
+                    "fixed": {"caged_scvar": 1.0, "caged_lr": 0.0005}},
+          "base": C}
+json.dump(chosen, open(f"{OUT}/tham_so_r12.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+val_tab = pd.DataFrame([lg_row] + [{"model": k, **v["params"], "best_epoch": v["best_epoch"], **v["val"]}
+                                   for k, v in chosen.items() if k != "base"])
+val_tab.to_csv(f"{OUT}/chon_val.csv", index=False)
+display(val_tab.drop(columns="caged_updates", errors="ignore").round(4))
+print(json.dumps(chosen, ensure_ascii=False, indent=1))
+"""),
+md("""
+## Phần 4. Học lại trên train + val, chấm test 1 một lần
+"""),
+code("""
+T4 = time.time()
+rows = []
+for name, c in chosen.items():
+    if name == "base":
+        continue
+    a = f"--model {c['model']} {BASE} {flags(c['params'])} --epochs {c['best_epoch']} --no-early-stop"
+    if c["model"] == "caged":
+        a += f" {flags(c['fixed'])} --caged-updates \\"{','.join(map(str, c['caged_updates'] or []))}\\""
+    d = run11(f"{c['model']}_test1", a, stage="test")
+    rows.append(row_of(d, model=name))
+t1 = pd.DataFrame(rows).drop(columns="caged_updates")
+ref_rows = [{"model": f"{k} (Bảng 2)", **v} for k, v in R12["bang2"].items() if k in ("A", "B", "E")]
+t1 = pd.concat([pd.DataFrame(ref_rows), t1], ignore_index=True)
+t1.to_csv(f"{OUT}/test1_r12.csv", index=False)
+display(t1.round(4))
+print(f"Phần 4 xong sau {(time.time() - T4) / 60:.0f} phút")
+"""),
+code("""
+R = [f"# AspectRec, R12: baseline 2025 · {time.strftime('%Y-%m-%d %H:%M')}",
+     f"Gói dữ liệu {manifest['created']} · luật {manifest['lexicon_version']} · GPU {GPU} · "
+     f"tổng {(time.time() - T_START) / 60:.0f} phút",
+     f"LightGCN seed 0 validation lệch {diff:.1e} so với thí nghiệm 2",
+     "\\n### LightCCF trên validation\\n" + lccf.drop(columns="caged_updates").round(4).to_string(index=False),
+     "\\n### CAGED trên validation\\n" + caged.round(4).to_string(index=False),
+     "\\n### Cấu hình chọn (NDCG@10 validation)\\n" + json.dumps(chosen, ensure_ascii=False),
+     "\\n### Test 1 (đã dùng; không chọn gì từ bảng này)\\n" + t1.round(4).to_string(index=False)]
+report = "\\n".join(R)
+open(f"{OUT}/REPORT_R12.md", "w", encoding="utf-8").write(report)
+for d in glob.glob(f"{RUNS}/lccf_*") + glob.glob(f"{RUNS}/caged_*") + glob.glob(f"{RUNS}/lightccf_*") + [lg]:
+    for f in ("run.json", "history.csv"):
+        if os.path.exists(f"{d}/{f}"):
+            shutil.copy(f"{d}/{f}", f"{OUT}/{os.path.basename(d)}_{f}")
+out_zip = f"{RUNS}/r12_gui_lai.zip"
+with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in glob.glob(f"{OUT}/*"):
+        z.write(f, os.path.basename(f))
+print(report)
+print(f"\\nĐã đóng gói: {out_zip} ({os.path.getsize(out_zip) / 1e6:.1f} MB)")
+if ON_KAGGLE:
+    shutil.copy(out_zip, f"{KAGGLE_OUT}/r12_gui_lai.zip")
+    shutil.copy(f"{OUT}/REPORT_R12.md", f"{KAGGLE_OUT}/REPORT_R12.md")
+    from IPython.display import FileLink, display as show
+    os.chdir(KAGGLE_OUT)
+    show(FileLink("r12_gui_lai.zip"))
+else:
+    try:
+        from google.colab import files as colab_files
+        colab_files.download(out_zip)
+    except Exception as e:
+        print("Không tự tải được (", e, "): lấy file trên Drive, thư mục aspectrec/runs/.")
+"""),
+]
+nb5 = {**nb, "cells": r12}
+Path("notebooks/aspectrec_r12_baseline_2025.ipynb").write_text(json.dumps(nb5, ensure_ascii=False, indent=1),
+                                                               encoding="utf-8")
+print("ok R12", len(r12))
+
+# ======================================================================================
+# R13: thí nghiệm chéo backbone (LightCCF + PPR + khía cạnh), giai đoạn validation. Không đọc test 1, test 2.
+# Dùng chung mã nguồn nhúng với R12 (R12_OVERLAY).
+# ======================================================================================
+_lv12 = pd.read_csv("results/thi_nghiem_2/r12_baseline_2025/lightccf_val.csv").drop(columns=["caged_updates"])
+_cur_a = pd.read_csv("results/thi_nghiem_2/tn2_val/duong_beta_val.csv")
+R13 = {
+    "lightgcn": EMBED["lightgcn"],
+    "r12_rows": _lv12.to_dict("records"),
+    # Đăng ký trước trong results/thi_nghiem_2/giao_thuc.md, mục 10
+    "new_grid": [{"tau": t, "ssl_lambda": a} for t in (0.32, 0.36) for a in (1.0, 5.0, 10.0)]
+                + [{"tau": t, "ssl_lambda": 10.0} for t in (0.2, 0.24, 0.28)],
+    "edges": {"tau": [0.2, 0.36], "ssl_lambda": [0.5, 10.0]},
+    "betas": [0.1, 0.3, 0.5, 1.0, 2.0, 4.0],
+    "curve_lgcn": _cur_a.to_dict("records"),
+}
+R13_SRC = json.dumps(R13, ensure_ascii=False, indent=1)
+
+r13 = [
+md("""
+# AspectRec, R13: thí nghiệm chéo backbone (khoảng 3 giờ GPU)
+
+**Câu hỏi (RQ5):** PPR và tín hiệu khía cạnh có còn cải thiện gợi ý khi gộp với LightCCF, một backbone học tương phản mạnh hơn LightGCN, không? Thiết kế đăng ký trước ở `results/thi_nghiem_2/giao_thuc.md`, mục 10. **Notebook này chỉ dùng validation; không đọc test 1 hay test 2.**
+
+| Phần | Việc |
+| --- | --- |
+| 1 | Mở rộng lưới LightCCF thêm 9 cấu hình (τ ∈ {0.32; 0.36} × α ∈ {1; 5; 10}, và α = 10 với τ cũ), chọn trên cả 18 cấu hình theo NDCG@10 validation |
+| 2 | Học cấu hình LightCCF đã chọn với 3 seed (0, 1, 2) |
+| 3 | Với mỗi seed, chấm lưới gộp điểm A–E, D′ của nhánh LightCCF (β mở rộng tới 4), y như lưới của nhánh LightGCN ở thí nghiệm 2 |
+| 4 | So đường β của hai nhánh trên validation |
+
+Notebook **không chọn** tham số gộp: nhánh LightCCF và nhánh LightGCN được chọn trên máy bằng cùng quy trình R02.
+
+Mã nguồn LightCCF được nhúng sẵn, nên **dùng được Dataset `aspectrec_colab` hiện có**.
+
+**Cách chạy trên Kaggle:** *File → Import Notebook*, chọn file này. *Add Input*: Dataset `aspectrec_colab`. *Settings → Accelerator → GPU T4 x2*. *Save Version → Save & Run All (Commit) → Save*. Chạy xong vào tab *Output*, tải `r13_gui_lai.zip` và `REPORT_R13.md`. Nếu phiên chạy báo lỗi, mở tab *Logs* của phiên bản đó và gửi lại đoạn cuối.
+"""),
+cells[1], cells[2],
+code("""
+# ===== Mã nguồn LightCCF (nhúng sẵn): ghi đè lên bản trong gói dữ liệu =====
+import base64, hashlib
+OVERLAY = json.loads(r'''""" + json.dumps(R12_OVERLAY) + """''')
+for rel, b64 in OVERLAY.items():
+    raw = base64.b64decode(b64)
+    with open(f"{CODE}/{rel}", "wb") as f:
+        f.write(raw)
+    print("Ghi đè", rel, hashlib.sha256(raw).hexdigest()[:12])
+"""),
+cells[3], cells[4],
+code("""
+# ===== Tham số và hàm dùng chung =====
+import pandas as pd
+from aspectrec import cfdata, stageio
+from aspectrec import pipeline as P
+pd.set_option("display.width", 220)
+
+if ON_KAGGLE and not GPU:  # không có GPU thì mỗi lần học LightCCF mất hơn 1 giờ thay vì khoảng 5 phút
+    raise RuntimeError("Phiên này KHÔNG có GPU. Vào Settings → Accelerator → GPU T4 x2, rồi Save & Run All lại.")
+R13 = json.loads(r'''""" + R13_SRC + """''')
+C = R13["lightgcn"]["config"]
+SEEDS = (0, 1, 2)
+OUT = f"{RUNS}/r13"
+os.makedirs(OUT, exist_ok=True)
+BASE = f"--dim {C['dim']} --layers {C['layers']} --lr {C['lr']} --reg {C['reg']} --batch {C['batch']}"
+METRICS = ["ndcg@10 all", "recall@20 all", "recall@100 all", "ndcg@10 dense", "ndcg@10 sparse", "recall@100 sparse",
+           "hits@10 sparse", "median_best_rank sparse"]
+
+def run11(name, args, stage="val"):
+    out = f"{RUNS}/{name}"
+    if os.path.exists(f"{out}/emb_user.npy") and os.path.exists(f"{out}/run.json"):
+        print("Đã có, bỏ qua:", name)
+        return out
+    print("=" * 25, name, "=" * 25)
+    sh(f'python scripts/11_train_cf.py "{DATA}" --stage {stage} {args} --out "{out}"')
+    return out
+
+def flags(params):
+    return " ".join(f"--{k.replace('_', '-')} {v}" for k, v in params.items())
+
+def tag(params):
+    return "_".join(f"{k.replace('ssl_', '')}{v:g}" for k, v in params.items())
+
+def row_of(d, **extra):
+    r = json.load(open(f"{d}/run.json", encoding="utf-8"))
+    w = P._wide(pd.read_csv(f"{d}/summary.csv"))
+    return {**extra, "best_epoch": r.get("best_epoch"), "phút": round(r["seconds"] / 60, 1),
+            **{m: w.get(m) for m in METRICS}}
+"""),
+md("""
+## Phần 1. Mở rộng lưới LightCCF và chọn backbone
+"""),
+code("""
+T1 = time.time()
+rows = [{**r, "nguồn": "R12"} for r in R13["r12_rows"]]
+for p in R13["new_grid"]:
+    d = run11(f"lccf_val_{tag(p)}_seed0", f"--model lightccf {BASE} --seed 0 {flags(p)}")
+    rows.append({**row_of(d, model="LightCCF", **p), "nguồn": "R13"})
+grid = pd.DataFrame(rows)
+grid.to_csv(f"{OUT}/lightccf_val_luoi_mo_rong.csv", index=False)
+best = grid.loc[grid["ndcg@10 all"].idxmax()]  # idxmax lấy dòng đầu khi hòa; 9 cấu hình R12 đứng trước
+P_BEST = {"tau": float(best["tau"]), "ssl_lambda": float(best["ssl_lambda"])}
+EDGE = P_BEST["tau"] in R13["edges"]["tau"] or P_BEST["ssl_lambda"] in R13["edges"]["ssl_lambda"]
+display(grid.round(4))
+print(f"Chọn LightCCF τ = {P_BEST['tau']:g}, α = {P_BEST['ssl_lambda']:g} (nguồn {best['nguồn']}, "
+      f"NDCG@10 validation {best['ndcg@10 all']:.4f})")
+if EDGE:
+    print("CHÚ Ý: cấu hình chọn vẫn nằm ở mép lưới mở rộng. Theo giao thức không mở rộng thêm; báo cáo ghi là giới hạn.")
+print(f"Phần 1 xong sau {(time.time() - T1) / 60:.0f} phút")
+"""),
+md("""
+## Phần 2. Cấu hình LightCCF đã chọn, 3 seed
+"""),
+code("""
+T2 = time.time()
+seed_dirs = {s: run11(f"lccf_val_{tag(P_BEST)}_seed{s}", f"--model lightccf {BASE} --seed {s} {flags(P_BEST)}")
+             for s in SEEDS}
+seeds = pd.DataFrame([row_of(d, seed=s) for s, d in seed_dirs.items()])
+seeds.to_csv(f"{OUT}/lightccf_val_seeds.csv", index=False)
+REPRO = abs(float(seeds.loc[seeds.seed == 0, "ndcg@10 all"].iloc[0]) - float(best["ndcg@10 all"]))
+print(f"Seed 0 lệch {REPRO:.1e} so với lần chạy trong lưới")
+if REPRO > 1e-4:
+    print("CHÚ Ý: seed 0 không lặp lại đúng số của lưới. Vẫn chạy tiếp; gửi lại kèm dòng này.")
+chosen = {"params": P_BEST, "nguồn": best["nguồn"], "o_mep_luoi": bool(EDGE),
+          "epochs_by_seed": {int(r.seed): int(r.best_epoch) for r in seeds.itertuples()},
+          "val_by_seed": {int(r["seed"]): {m: float(r[m]) for m in METRICS} for _, r in seeds.iterrows()}, "base": C}
+json.dump(chosen, open(f"{OUT}/lightccf_chon.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+display(seeds.round(4))
+print(f"Phần 2 xong sau {(time.time() - T2) / 60:.0f} phút")
+"""),
+md("""
+## Phần 3. Lưới gộp điểm của nhánh LightCCF trên validation
+
+Lưới y như nhánh LightGCN ở thí nghiệm 2: β ∈ {0.1; 0.3; 0.5; 1; 2; 4}, γ ∈ {0.1; 0.3; 0.5; 1}, λ ∈ {0.1; 0.3; 0.5}, k ∈ {1; 3}. Thành phần PPR và khía cạnh giữ nguyên; chỉ điểm của backbone đổi từ LightGCN sang LightCCF.
+"""),
+code("""
+T3 = time.time()
+GRID2 = {**P.GRID, "beta": tuple(R13["betas"])}
+table = P.combo_table(GRID2)
+KEEP = [c for c in table.combo if c == "A" or c.startswith("B|") or c == "PPR|lam0"]
+print(f"{len(table)} tổ hợp mỗi seed")
+data_val = cfdata.load(DATA, "val")
+asp_val = stageio.load(f"{DATA}/stage_val", data_val)
+grids = {}
+for s in SEEDS:
+    f = f"{OUT}/fusion_val_lccf_seed{s}.csv"
+    if not os.path.exists(f):
+        print(f"--- seed {s} ---")
+        comps = P.components(data_val, P.load_embeddings(seed_dirs[s], data_val), asp_val)
+        res, pu = P.run_grid(data_val, comps, table, log=print)
+        pd.concat([pu[c].assign(combo=c) for c in KEEP]).to_csv(f"{OUT}/per_user_val_lccf_seed{s}.csv.gz", index=False)
+        res.to_csv(f, index=False)
+        del comps, pu
+    grids[s] = pd.read_csv(f).set_index("combo")
+    a_grid = float(grids[s].loc["A", "ndcg@10 all"])
+    a_run = float(seeds.loc[seeds.seed == s, "ndcg@10 all"].iloc[0])
+    if abs(a_grid - a_run) > 1e-6:
+        print(f"CHÚ Ý: seed {s}: cấu hình A của lưới ({a_grid:.6f}) khác lần chạy LightCCF ({a_run:.6f})")
+print(f"Phần 3 xong sau {(time.time() - T3) / 60:.0f} phút")
+"""),
+md("""
+## Phần 4. Đường β của hai nhánh trên validation (trung bình 3 seed)
+
+Bảng này chỉ để xem; tham số gộp được chọn sau, bằng quy trình R02 cho cả hai nhánh.
+"""),
+code("""
+B_COLS = ["ndcg@10 all", "ndcg@10 dense", "recall@100 sparse", "hits@10 sparse"]
+def curve(g):
+    return g.loc[["A"] + [c for c in g.index if c.startswith("B|beta") and c.endswith("|lam0")], B_COLS]
+cur_b = pd.concat([curve(grids[s]).assign(seed=s) for s in SEEDS])
+cur_b.to_csv(f"{OUT}/duong_beta_val_lccf.csv")
+cur_a = pd.DataFrame(R13["curve_lgcn"]).set_index("combo")
+order = list(curve(grids[0]).index)
+both = pd.concat({"LightGCN": cur_a.groupby(level=0)[B_COLS].mean().reindex(order),
+                  "LightCCF": cur_b.groupby(level=0)[B_COLS].mean().reindex(order)}, axis=1)
+both.to_csv(f"{OUT}/duong_beta_hai_nhanh.csv")
+display(both.round(4))
+"""),
+code("""
+R = [f"# AspectRec, R13: thí nghiệm chéo backbone (validation) · {time.strftime('%Y-%m-%d %H:%M')}",
+     f"Gói dữ liệu {manifest['created']} · luật {manifest['lexicon_version']} · GPU {GPU} · "
+     f"tổng {(time.time() - T_START) / 60:.0f} phút",
+     f"LightCCF chọn: τ = {P_BEST['tau']:g}, α = {P_BEST['ssl_lambda']:g} (nguồn {best['nguồn']}); "
+     f"ở mép lưới: {'có' if EDGE else 'không'}; seed 0 lệch {REPRO:.1e} so với lưới",
+     "\\n### Lưới LightCCF mở rộng (validation, seed 0)\\n" + grid.round(4).to_string(index=False),
+     "\\n### LightCCF đã chọn theo seed\\n" + seeds.round(4).to_string(index=False),
+     "\\n### Đường β của hai nhánh (B, λ = 0; trung bình 3 seed)\\n" + both.round(4).to_string()]
+report = "\\n".join(R)
+open(f"{OUT}/REPORT_R13.md", "w", encoding="utf-8").write(report)
+for d in glob.glob(f"{RUNS}/lccf_val_*"):
+    for f in ("run.json", "history.csv"):
+        if os.path.exists(f"{d}/{f}"):
+            shutil.copy(f"{d}/{f}", f"{OUT}/{os.path.basename(d)}_{f}")
+out_zip = f"{RUNS}/r13_gui_lai.zip"
+with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in glob.glob(f"{OUT}/*"):
+        z.write(f, os.path.basename(f))
+print(report)
+print(f"\\nĐã đóng gói: {out_zip} ({os.path.getsize(out_zip) / 1e6:.1f} MB)")
+if ON_KAGGLE:
+    shutil.copy(out_zip, f"{KAGGLE_OUT}/r13_gui_lai.zip")
+    shutil.copy(f"{OUT}/REPORT_R13.md", f"{KAGGLE_OUT}/REPORT_R13.md")
+    from IPython.display import FileLink, display as show
+    os.chdir(KAGGLE_OUT)
+    show(FileLink("r13_gui_lai.zip"))
+else:
+    try:
+        from google.colab import files as colab_files
+        colab_files.download(out_zip)
+    except Exception as e:
+        print("Không tự tải được (", e, "): lấy file trên Drive, thư mục aspectrec/runs/.")
+"""),
+]
+nb6 = {**nb, "cells": r13}
+Path("notebooks/aspectrec_r13_cross_backbone.ipynb").write_text(json.dumps(nb6, ensure_ascii=False, indent=1),
+                                                                encoding="utf-8")
+print("ok R13", len(r13))
+
+# ======================================================================================
 # Thí nghiệm 2, chạy test 2 một lần (R10). Chỉ sinh khi giao thức đã đóng băng.
 # ======================================================================================
 import os  # noqa: E402
@@ -749,7 +1184,19 @@ def check_params(p: dict) -> list[str]:
         errs += [f"configs.{name}.{k} chưa điền" for k, v in c.items() if v is None]
         errs += [f"configs.{name}.beta_by_group.{g} chưa điền" for g, v in (c.get("beta_by_group") or {}).items()
                  if v is None]
-    names = set(cfgs) | {"POP"}
+    bl = p.get("baselines_2025", {})
+    for name, c in bl.items():
+        errs += [f"baselines_2025.{name}.{k} chưa điền" for k, v in c.items() if v is None]
+    names = set(cfgs) | {"POP"} | set(bl)
+    bbs = {n: c.get("backbone", "lightgcn") for n, c in cfgs.items()}
+    errs += [f"configs.{n}.backbone phải là lightgcn hoặc lightccf" for n, b in bbs.items()
+             if b not in ("lightgcn", "lightccf")]
+    if "lightccf" in bbs.values() and "LightCCF" not in bl:
+        errs.append("cấu hình nhánh LightCCF cần baselines_2025.LightCCF (backbone dùng chung, R13)")
+    if bbs.get(p.get("explain_model")) == "lightccf":
+        errs.append("explain_model phải thuộc nhánh LightGCN")
+    errs += [f"did_pairs {q} có cấu hình không tồn tại" for q in p.get("did_pairs", [])
+             if len(q) != 4 or any(x not in names for x in q)]
     errs += [f"cặp {x} − {y} có cấu hình không tồn tại" for x, y in p.get("pairs", []) if x not in names or y not in names]
     if p.get("profile_variant", "goc") != "goc":
         errs.append(f"biến thể hồ sơ {p['profile_variant']!r} chưa có code: thêm vào stageio rồi sửa generator")
@@ -793,9 +1240,10 @@ md("""
 Notebook này được sinh sau khi giao thức `results/thi_nghiem_2/giao_thuc.md` đã đóng băng. Mọi tham số được nhúng sẵn và ghi kèm mã commit của giao thức. **Không sửa tham số trong notebook, không chạy lại để "thử".** Nếu một ô báo lỗi, gửi lại thông báo lỗi; chỉ chạy lại khi lỗi nằm ở hạ tầng (mất GPU, hết giờ), không phải vì kết quả.
 
 Notebook làm các việc sau:
-1. Học LightGCN trên train + val + test (đến 31/3/2023) với cấu hình đã chốt; chạy Popularity.
+1. Học LightGCN trên train + val + test (đến 31/3/2023) với cấu hình đã chốt; chạy Popularity và hai baseline 2025 (LightCCF, CAGED; R12) với tham số đã chọn trên validation.
 2. Chấm A, B, B-new, E-new, B-adapt (nếu có), PPR trên test 2; bootstrap các cặp đã đăng ký trước.
-3. Đo mức trùng top-20 với Popularity, xuất 60 lời giải thích cho R09.
+3. Thí nghiệm chéo backbone (R13): chấm nhánh LightCCF + PPR + khía cạnh với cùng thành phần PPR và khía cạnh; bootstrap hiệu của hai hiệu giữa hai nhánh.
+4. Đo mức trùng top-20 với Popularity, xuất 60 lời giải thích cho R09.
 
 **Cách chạy trên Kaggle:** *File → Import Notebook*, chọn file này. *Add Input*: Dataset `aspectrec_colab` bản có `stage_test2` và đúng phiên bản luật đã chốt. *GPU T4 x2*. *Save Version → Save & Run All (Commit)*. Chạy xong tải `tn2_test_gui_lai.zip` và `REPORT_TN2_TEST.md` ở tab *Output*.
 """),
@@ -816,6 +1264,12 @@ if FROZEN["draft"] and not os.environ.get("ASPECTREC_SIM"):
 TP = FROZEN["params"]
 if not hasattr(P, "adaptive_beta"):
     raise RuntimeError("Gói dữ liệu chứa mã nguồn cũ (chưa có β thích ứng): dựng lại gói bằng "
+                       "scripts/12_prepare_colab.py từ nhánh main mới nhất rồi tải lên Dataset bản mới.")
+if TP.get("did_pairs") and not hasattr(P, "bootstrap_did"):
+    raise RuntimeError("Gói dữ liệu chứa mã nguồn cũ (chưa có bootstrap_did của R13): dựng lại gói bằng "
+                       "scripts/12_prepare_colab.py từ nhánh main mới nhất rồi tải lên Dataset bản mới.")
+if TP.get("baselines_2025") and "lightccf" not in open(f"{CODE}/scripts/11_train_cf.py", encoding="utf-8").read():
+    raise RuntimeError("Gói dữ liệu chứa mã nguồn cũ (chưa có LightCCF, CAGED): dựng lại gói bằng "
                        "scripts/12_prepare_colab.py từ nhánh main mới nhất rồi tải lên Dataset bản mới.")
 if manifest.get("lexicon_version") != TP["lexicon_version"]:
     raise RuntimeError(f"Gói dữ liệu dùng luật {manifest.get('lexicon_version')}, giao thức chốt "
@@ -845,6 +1299,15 @@ L = TP["lightgcn"]
 lg = run11("lgcn_test2", f"--model lightgcn --dim {L['dim']} --layers {L['layers']} --lr {L['lr']} --reg {L['reg']} "
                          f"--batch {L['batch']} --seed {L['seed']} --epochs {L['epochs']} --no-early-stop", "test2")
 pop = run11("pop_test2", "--model pop", "test2")
+bl_dirs = {}
+for name, c in TP.get("baselines_2025", {}).items():  # R12: LightCCF, CAGED, số epoch và lịch cập nhật từ validation
+    extra = {k: v for k, v in c.items() if k not in ("model", "epochs", "caged_updates")}
+    a = (f"--model {c['model']} --dim {L['dim']} --layers {L['layers']} --lr {L['lr']} --reg {L['reg']} "
+         f"--batch {L['batch']} --seed {L['seed']} --epochs {c['epochs']} --no-early-stop "
+         + " ".join(f"--{k.replace('_', '-')} {v}" for k, v in extra.items()))
+    if c["model"] == "caged":
+        a += f' --caged-updates "{",".join(map(str, c["caged_updates"]))}"'
+    bl_dirs[name] = run11(f"{c['model']}_test2", a, "test2")
 data = cfdata.load(DATA, "test2")
 asp = stageio.load(f"{DATA}/stage_test2", data)
 print(json.dumps(data.info, ensure_ascii=False, default=int))
@@ -852,21 +1315,38 @@ cfgs = TP["configs"]
 lams = tuple(sorted({0.0} | {c["lam"] for c in cfgs.values() if c.get("lam") is not None}))
 ks = tuple(sorted({c["k"] for c in cfgs.values() if c.get("k") is not None})) or (3,)
 comps = P.components(data, P.load_embeddings(lg, data), asp, lams=lams, ks=ks)
-tab = P.table_from_params(cfgs, data=data)
+by_bb = {}
+for name, c in cfgs.items():
+    by_bb.setdefault(c.get("backbone", "lightgcn"), {})[name] = c
+tab = P.table_from_params(by_bb.get("lightgcn", {}), data=data)
 res, pu = P.run_grid(data, comps, tab, log=print)
+if "lightccf" in by_bb:  # R13: nhánh LightCCF dùng chung PPR và khía cạnh, chỉ thay điểm của backbone
+    U2, I2 = (np.ascontiguousarray(x, dtype=np.float32) for x in P.load_embeddings(bl_dirs["LightCCF"], data))
+    I2t = np.ascontiguousarray(I2.T)
+    comps_b = P.Components(data, {**comps.fns, "lgcn": lambda ub: U2[ub] @ I2t})
+    tab_b = P.table_from_params(by_bb["lightccf"], data=data)
+    res_b, pu_b = P.run_grid(data, comps_b, tab_b, log=print)
+    res, pu = pd.concat([res, res_b], ignore_index=True), {**pu, **pu_b}
+    tab = pd.concat([tab, tab_b], ignore_index=True)
 pu_pop = pd.read_csv(f"{pop}/per_user.csv.gz")
-table = pd.concat([pd.DataFrame([{"combo": "POP", "config": "POP", **P._wide(pd.read_csv(f"{pop}/summary.csv"))}]),
-                   res], ignore_index=True)
+extra_rows = [{"combo": n, "config": n, **P._wide(pd.read_csv(f"{d}/summary.csv"))}
+              for n, d in {"POP": pop, **bl_dirs}.items()]
+table = pd.concat([pd.DataFrame(extra_rows), res], ignore_index=True)
 table.to_csv(f"{OUT}/bang_test2.csv", index=False)
-per_model = {**pu, "POP": pu_pop}
+per_model = {**pu, "POP": pu_pop, **{n: pd.read_csv(f"{d}/per_user.csv.gz") for n, d in bl_dirs.items()}}
 pd.concat([d.assign(combo=c) for c, d in per_model.items()]).to_csv(f"{OUT}/per_user_test2.csv.gz", index=False)
 boot = P.bootstrap(per_model, pairs=[tuple(x) for x in TP["pairs"]],
                    metric_names=("ndcg@10", "recall@20", "recall@100"))
 boot.to_csv(f"{OUT}/bootstrap_test2.csv", index=False)
+did = P.bootstrap_did(per_model, [tuple(q) for q in TP.get("did_pairs", [])],
+                      metric_names=("ndcg@10", "recall@100")) if TP.get("did_pairs") else pd.DataFrame()
+did.to_csv(f"{OUT}/bootstrap_hieu_hai_hieu_test2.csv", index=False)
 COLS = ["combo", "ndcg@10 all", "recall@20 all", "recall@100 all", "ndcg@10 sparse", "recall@100 sparse",
         "hits@10 sparse", "median_best_rank sparse", "ndcg@10 dense", "recall@100 dense"]
 display(table[[c for c in COLS if c in table.columns]].round(4))
 display(boot.round(5))
+if len(did):
+    display(did.round(5))
 print(f"Chấm test 2 xong sau {(time.time() - T1) / 60:.0f} phút")
 """),
 code("""
@@ -895,6 +1375,7 @@ R = [f"# AspectRec, thí nghiệm 2: TEST 2 · {time.strftime('%Y-%m-%d %H:%M')}
      "Dữ liệu: " + json.dumps(data.info, ensure_ascii=False, default=int),
      "\\n### Bảng test 2\\n" + table[[c for c in COLS if c in table.columns]].round(4).to_string(index=False),
      "\\n### Bootstrap (1.000 lần, theo người dùng; các cặp đăng ký trước)\\n" + boot.round(5).to_string(index=False),
+     "\\n### Hiệu của hai hiệu giữa hai backbone (R13)\\n" + (did.round(5).to_string(index=False) if len(did) else "không có"),
      "\\nTrùng top-20 với Popularity: " + json.dumps({k: round(v, 3) for k, v in overlap.items()}, ensure_ascii=False),
      f"Lời giải thích để chấm: {len(ex)}"]
 report = "\\n".join(R)
