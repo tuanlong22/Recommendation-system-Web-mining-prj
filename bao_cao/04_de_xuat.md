@@ -40,11 +40,17 @@ Chỉ LightGCN phải huấn luyện. Opinion Mining, PPR và điểm khớp kh�
 
 ## 4.2. Opinion Mining dựa trên từ điển
 
+### 4.2.1. Mục tiêu và đầu ra
+
+Opinion Mining được sử dụng để khai thác ý kiến trong review theo từng khía cạnh sản phẩm. Khác với phân tích cảm xúc ở cấp độ toàn review, phương pháp xác định khía cạnh được đề cập, cực tính cảm xúc và câu bằng chứng tương ứng.
+
 Phần này đi theo hướng khai phá ý kiến theo đặc trưng của Hu & Liu (2004). Cảm xúc được tính theo khoảng cách từ, theo Ding, Liu & Yu (2008). Đề tài không dùng mô hình học sâu hay LLM, nên chạy được trên toàn bộ 262 nghìn review train bằng CPU trong khoảng một phút.
 
-**Đầu ra.** Với mỗi review, phương pháp trả về danh sách bộ ba (khía cạnh, cảm xúc, câu bằng chứng). Ví dụ, review "The battery easily lasts two days, but the camera is not great in low light" cho ra (pin, dương, "The battery easily lasts two days") và (camera, âm, "but the camera is not great in low light"). Review không nhắc khía cạnh nào thì trả về danh sách rỗng. "Trung tính" chỉ dùng khi có nhắc khía cạnh mà không có từ cảm xúc. Cảm xúc chỉ dựa vào nội dung review, không suy ra từ số sao.
+Với mỗi review, phương pháp trả về danh sách bộ ba (khía cạnh, cảm xúc, câu bằng chứng). Ví dụ, review "The battery easily lasts two days, but the camera is not great in low light" cho ra (pin, dương, "The battery easily lasts two days") và (camera, âm, "but the camera is not great in low light"). Review không nhắc khía cạnh nào thì trả về danh sách rỗng. "Trung tính" chỉ dùng khi có nhắc khía cạnh mà không có từ cảm xúc. Cảm xúc chỉ dựa vào nội dung review, không suy ra từ số sao.
 
-**Danh sách khía cạnh.** Có 11 khía cạnh, hợp với cả điện thoại lẫn phụ kiện:
+### 4.2.2. Taxonomy và từ điển 
+
+Hệ thống sử dụng taxonomy gồm 11 khía cạnh, hợp với cả điện thoại lẫn phụ kiện:
 
 | Khía cạnh | Một số từ khóa |
 | --- | --- |
@@ -62,7 +68,8 @@ Phần này đi theo hướng khai phá ý kiến theo đặc trưng của Hu & 
 
 Ba khía cạnh cuối được thêm sau khi đếm các cụm danh từ phổ biến trong review: danh mục có rất nhiều ốp lưng, miếng dán và giá đỡ. Một số từ bị loại vì thực ra là tên sản phẩm, không phải khía cạnh. Ví dụ "case" (ốp lưng) chiếm 17,8% số lần khớp ban đầu, còn "screen protector" có mặt trong 6,7% review và trước đó bị tính nhầm vào Màn hình.
 
-**Các bước xử lý.**
+### 4.2.3. Quy trình khai phá ý kiến
+Phương pháp dựa trên Opinion Lexicon của Hu và Liu (2004), kết hợp từ điển khía cạnh và các luật theo miền. Quy trình gồm:
 1. **Tiền xử lý.** Ghép tiêu đề và nội dung, bỏ HTML, tách câu, rồi tách mỗi câu thành mệnh đề tại các từ nối đối lập ("but", "however", "although"), để "pin tốt nhưng camera tệ" không bị trộn cảm xúc.
 2. **Mở rộng từ điển khía cạnh theo kiểu Hu & Liu.** Đếm các cụm danh từ phổ biến trong review train, lấy 350 cụm đứng đầu rồi gán tay mỗi cụm vào một khía cạnh hoặc bỏ qua. Chỉ giữ những cụm không làm F1 trên tập dev giảm.
 3. **Phát hiện khía cạnh.** Khớp từ điển trong từng mệnh đề, ưu tiên cụm dài ("battery life" trước "battery"). Bỏ các mệnh đề nói về giao hàng hoặc người bán ("fast shipping" không phải Hiệu năng), và bỏ các cụm là tên sản phẩm.
@@ -71,11 +78,13 @@ Ba khía cạnh cuối được thêm sau khi đếm các cụm danh từ phổ 
 
 Mọi luật mới chỉ được thêm sau khi phân tích lỗi trên tập dev, và phải mang tính tổng quát, không viết riêng cho một câu.
 
-**Đánh giá (RQ4).** Nhóm tự gán nhãn 100 review lấy từ train: 20 review cho mỗi mức sao, dài 10–150 từ, chia thành dev 30 và test 70. Hai người gán chung 50 review, đạt kappa 0,83 cho việc phát hiện khía cạnh. Tập test chỉ chấm một lần, sau khi đã chốt luật v3.
+### 4.2.4. Thiết kế đánh giá (RQ4)
+
+Nhóm tự gán nhãn 100 review lấy từ train: 20 review cho mỗi mức sao, dài 10–150 từ, chia thành dev 30 và test 70. Hai người gán chung 50 review, đạt kappa 0,83 cho việc phát hiện khía cạnh. Tập test chỉ chấm một lần, sau khi đã chốt luật v3.
 
 **Bảng 1. Chất lượng Opinion Mining**
 
-| Tập gold | P khía cạnh | R khía cạnh | F1 khía cạnh | F1 bộ (khía cạnh, cảm xúc) | Macro-F1 cảm xúc |
+| Tập gold | Precision khía cạnh | Recall khía cạnh | F1 khía cạnh | F1 bộ (khía cạnh, cảm xúc) | Macro-F1 cảm xúc |
 | --- | --- | --- | --- | --- | --- |
 | Nhóm tự gán, dev 30, luật v2.2 (trước khi sửa theo dev) | 0,65 | 0,62 | 0,64 | 0,37 | 0,46 (3 lớp) |
 | Nhóm tự gán, dev 30, luật v3 (đã sửa theo dev, lạc quan) | 0,72 | 0,69 | 0,70 | 0,46 | 0,50 (3 lớp) |
@@ -84,7 +93,18 @@ Mọi luật mới chỉ được thêm sau khi phân tích lỗi trên tập de
 
 F1 phát hiện khía cạnh trên test đạt 0,65, vượt mục tiêu 0,6. Precision thấp hơn recall, nên giả thuyết H5 bị bác bỏ. F1 của bộ (khía cạnh, cảm xúc) thấp hơn nhiều, chủ yếu vì máy trả về "trung tính" khi không tìm thấy từ cảm xúc, trong khi người gán gần như luôn chọn được chiều khen hoặc chê. Khi máy đã tìm được từ cảm xúc, chiều cảm xúc thường đúng (macro-F1 0,88 trên dev).
 
-Trên test, nhóm phân tích 118 lỗi. Hai nhóm lỗi lớn nhất là nhầm khía cạnh hoặc khớp nhầm từ khóa chung (50 lỗi) và khía cạnh ẩn (32 lỗi). Khía cạnh ẩn là ý kiến không chứa từ khóa nào, ví dụ "prongs are too short" hay "strap is so tight". Đây là giới hạn cố hữu của phương pháp từ điển.
+### 4.2.6. Phân tích lỗi và giới hạn
+
+Phân tích 118 lỗi trên test cho thấy các vấn đề chính gồm:
+
+| Nhóm lỗi | Số lỗi | Ví dụ / nguyên nhân |
+|---|---:|---|
+| Nhầm khía cạnh hoặc từ khóa chung | 50 | `fit` có thể nói về kích thước khi mang theo; `screen saver` là tên phụ kiện, không phải khía cạnh Màn hình. |
+| Bỏ sót khía cạnh ẩn | 32 | Ý kiến được diễn đạt gián tiếp, không chứa từ khóa trong từ điển, như “prongs are too short”. |
+| Từ cảm xúc / ngữ cảnh | 14 | Từ mang sắc thái tích cực hoặc tiêu cực nhưng không thực sự đánh giá khía cạnh đang xét. |
+| Phủ định / phạm vi phủ định | 8 | Luật phủ định chưa xác định đúng phạm vi tác động. |
+
+Các lỗi còn lại liên quan đến kỳ vọng không đạt, so sánh, khía cạnh của vật khác và mệnh đề giao hàng/người bán. Nhìn chung, phương pháp từ điển có ưu điểm dễ giải thích và chi phí xử lý thấp, nhưng phụ thuộc vào độ bao phủ của từ khóa và luật ngữ cảnh. Phương pháp còn khó xử lý cách diễn đạt gián tiếp, từ đa nghĩa và phạm vi phủ định phức tạp.
 
 ## 4.3. Hồ sơ khía cạnh và điểm khớp
 
