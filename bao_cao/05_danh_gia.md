@@ -198,9 +198,30 @@ Kết quả này đi ngược giả định ban đầu của nhóm là người 
 
 Hai quy tắc được sửa trước khi xem kết quả theo nhóm. Một là ranh giới nhóm: ranh giới phân vị 33/67 đăng ký trước bị suy biến vì số tương tác dồn ở 5. Hai là cách chuẩn hóa J: J được chuẩn hóa bằng giá trị của A trên toàn bộ validation, vì trong một nửa dữ liệu A có lúc không trúng sản phẩm thưa nào. Cả hai đều được ghi trong giao thức.
 
-### 5.8.5. Opinion Mining: luật v4 và so sánh với mô hình học sâu (R04, R11)
+### 5.8.5. Opinion Mining trên tập gold mới G2 (R05)
 
-**[CHỜ]** Bảng phân loại lỗi; F1 theo khía cạnh của v3 và v4 trên tập gold G2 (60 review mới, gán bởi hai người, kappa); so sánh với bản lai và LLM few-shot.
+Kế hoạch ban đầu là so luật v3 với luật v4 và với một mô hình LLM few-shot trên tập gold mới G2. Hai việc này (R04, R11) dừng ngày 21/12/2026 vì thiếu thời gian, nên không có luật v4 và không có phép so với LLM (giao thức, mục 4 và 6). Thay vào đó, nhóm chấm **luật v3 đã đóng băng** một lần trên G2, để xem F1 0,65 của mục 4.2 có lặp lại trên dữ liệu mới không.
+
+G2 gồm 60 review mới (12 review mỗi mức sao), không trùng tập gold của đợt 1. Một thành viên gán cả 60 review. Người gán thứ hai cho 30 review chung là Claude (trợ lý AI), không phải người: Claude gán theo cùng hướng dẫn, không xem nhãn của người gán thứ nhất và không xem kết quả của máy. Vì vậy kappa ở đây đo độ đồng ý giữa người và Claude, và không so trực tiếp được với kappa giữa hai người ở đợt 1. Nhãn dùng để chấm là nhãn của người gán, không qua bước thống nhất.
+
+**Kết quả lặp lại gần như đợt 1, nhưng không còn chắc vượt mục tiêu 0,6.**
+- F1 phát hiện khía cạnh trên G2 là 0,61 (P 0,59, R 0,64), khoảng tin cậy 95% [0,54; 0,68]. Con số này so với 0,65 [0,57; 0,72] trên test của đợt 1; hiệu −0,04 [−0,13; 0,07] không phân biệt được với 0.
+- F1 bộ (khía cạnh, cảm xúc) là 0,35 [0,27; 0,43], so với 0,39. Macro-F1 cảm xúc là 0,44, so với 0,45.
+- Precision vẫn thấp hơn recall, như ở đợt 1.
+- Cận dưới của khoảng tin cậy (0,54) nằm dưới 0,6, nên chưa thể nói luật v3 vượt mục tiêu trên dữ liệu mới.
+
+Khoảng tin cậy tính bằng bootstrap 1.000 lần theo review (`scripts/20_bootstrap_gold_f1.py`).
+
+**Lỗi lặp lại đúng hai kiểu đã gặp ở mục 4.2.** Trong 135 lỗi có 56 lỗi thừa, 45 lỗi bỏ sót và 34 lỗi sai cảm xúc.
+- *Từ khóa chung.* Màn hình và Camera gây 21 trên 56 lỗi thừa: máy gán Màn hình 16 lần nhưng chỉ 1 lần đúng, và gán Camera 6 lần trong khi gold không có lần nào. Phần lớn là chữ "screen" trong review miếng dán và ốp ("saved my screen", "the corners don't sit tight on the screen"), không nói về chất lượng màn hình.
+- *Khía cạnh ẩn.* Recall thấp nhất ở Lắp đặt (0,40) và Thiết kế (0,52), vì người viết thường diễn đạt gián tiếp.
+- Pin vẫn là khía cạnh tốt nhất (F1 0,83, recall 1,00).
+
+Luật không được sửa sau khi chấm.
+
+Kappa giữa người gán và Claude trên 30 review (330 ô) là 0,76 cho phát hiện khía cạnh và 0,74 cho nhãn đầy đủ; hai bên đồng ý ở 91,2% số ô.
+
+Nguồn: `results/thi_nghiem_2/r05_gold_g2/` (gồm `ket_qua_v3_g2.json` và `bootstrap_f1.json`) và `gold/g2/loi_test.csv`.
 
 ### 5.8.6. Kết quả trên test 2 (R10)
 
