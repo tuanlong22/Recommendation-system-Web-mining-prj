@@ -35,6 +35,8 @@ TABLES: dict[str, dict[str, str]] = {
 OPTIONAL_TABLES: dict[str, dict[str, str]] = {
     "metrics": {"model": "str", "group": "str", "metric": "str", "value": "float",
                 "ci_low?": "float", "ci_high?": "float", "n_users": "int"},
+    # Tên và ảnh để hiển thị trong demo (scripts/17_item_meta.py); mô hình không dùng
+    "item_meta": {"item_id": "str", "title": "str", "image_url?": "str", "store?": "str"},
 }
 CONTRIB_COLS = ["c_lightgcn", "c_ppr", "c_aspect", "c_quality"]
 MODELS = {  # mục 7.1 và 7.3
@@ -169,6 +171,11 @@ def validate(tables: dict[str, pd.DataFrame], meta: dict) -> list[str]:
               "recs: score phải bằng tổng các cột c_* (đóng góp đã nhân trọng số)")
     for m in ("A", "E"):
         check(m in set(recs.model), f"recs thiếu mô hình {m} (demo cần A và E để so sánh)")
+
+    im = tables.get("item_meta")
+    if im is not None:
+        check(im.item_id.is_unique, "item_meta.item_id bị trùng")
+        check(set(im.item_id) <= item_ids, "item_meta có item_id không thuộc items")
     return err
 
 
