@@ -42,6 +42,7 @@ scripts/              # chạy theo thứ tự số
   14_figures.py       #   vẽ Hình 1–3 từ results/
   15_make_test2.py    #   dựng tập test 2 (tháng 4/2023) cho thí nghiệm 2
   16_beta_theo_nhom.py  # β theo nhóm người dùng trên validation (R07)
+  17_item_meta.py     #   lấy tên và ảnh sản phẩm cho demo từ metadata Amazon (T22)
   make_notebook.py    #   sinh các notebook (sửa ở đây, đừng sửa notebook bằng tay)
   check_huliu.py      #   kiểm tra nhanh bộ gold Hu & Liu và Opinion Lexicon
 notebooks/
@@ -118,6 +119,7 @@ Demo **chỉ đọc** một thư mục artifact; không chạy mô hình (trừ 
 | `item_profile` | item_id, aspect, n_pos, n_neg, n_neu, s | TV2 |
 | `recs` | model, user_id, rank, item_id, score, c_lightgcn, c_ppr, c_aspect, c_quality | TV3, TV4 |
 | `metrics` (tùy chọn) | model, group, metric, value, ci_low, ci_high, n_users | TV1 |
+| `item_meta` (tùy chọn) | item_id, title, image_url, store; chỉ để hiển thị, sinh bằng `python scripts/17_item_meta.py artifacts/demo` | T22 |
 
 `meta.json`: `{"is_fake": false, "train_end": "2023-01-21", "params": {"beta": …, "gamma": …, "lambda": …, "k": …}}`.
 

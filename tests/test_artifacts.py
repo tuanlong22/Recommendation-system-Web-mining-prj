@@ -1,6 +1,7 @@
 """Dữ liệu giả phải đúng hợp đồng schema; validate phải bắt được lỗi rò rỉ và lỗi định dạng."""
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from aspectrec import fake, schema
@@ -52,6 +53,29 @@ def test_detects_missing_table(fake_tables):
     tables, meta = fake_tables
     t = {k: v for k, v in tables.items() if k != "recs"}
     assert "thiếu bảng recs" in schema.validate(t, meta)
+
+
+def item_meta(ids):
+    return pd.DataFrame({"item_id": ids, "title": [f"Tên {i}" for i in ids], "image_url": None, "store": None})
+
+
+def test_item_meta_is_optional(fake_tables, tmp_path):
+    tables, meta = fake_tables
+    assert "item_meta" not in tables
+    assert schema.validate(tables, meta) == []
+    t = {**tables, "item_meta": item_meta(list(tables["items"].item_id[:5]))}
+    assert schema.validate(t, meta) == []
+    schema.save(t, meta, tmp_path)  # cột ảnh trống vẫn hợp lệ sau khi đọc lại từ CSV
+    assert schema.validate(*schema.load(tmp_path)) == []
+
+
+def test_detects_bad_item_meta(fake_tables):
+    tables, meta = fake_tables
+    known = tables["items"].item_id.iloc[0]
+    assert any("không thuộc items" in e for e in
+               schema.validate({**tables, "item_meta": item_meta([known, "ASIN_LA"])}, meta))
+    assert any("bị trùng" in e for e in
+               schema.validate({**tables, "item_meta": item_meta([known, known])}, meta))
 
 
 @pytest.mark.skipif(not (ROOT / "artifacts" / "demo" / "meta.json").exists(), reason="chưa có artifact thật")
