@@ -5,5 +5,5 @@ headless = true
 gatherUsageStats = false
 
 [theme]
-base = "light"
+base = "dark"
 primaryColor = "#257de0"
