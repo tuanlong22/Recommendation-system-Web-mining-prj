@@ -1,40 +1,52 @@
 # 6. Demo
 
-> Ảnh chụp ngày 12/12/2026 trên dữ liệu demo thật, lưu ở `bao_cao/hinh_demo/`. Số liệu mục 6.3 tính từ `artifacts/demo/` (`recs.csv`, `items.csv`, `user_profile.csv`).
+> Ảnh chụp ngày 23–24/12/2026 trên dữ liệu demo thật. Số liệu mục 6.3 và trong chú thích hình tính từ `artifacts/demo/` (`recs.csv`, `items.csv`, `user_profile.csv`, `item_profile.csv`).
 
 ## 6.1. Mục đích và dữ liệu
 
-Demo là một ứng dụng Streamlit (`demo/app.py`), chạy công khai tại **https://nhom7-web-mining.streamlit.app/**. Người xem chọn một người dùng và thấy toàn bộ quá trình: người đó quan tâm khía cạnh nào, hệ thống gợi ý gì, vì sao gợi ý, và gợi ý khác LightGCN ở đâu.
+Demo là một ứng dụng Streamlit (`demo/app.py`), chạy công khai tại **https://nhom7-web-mining.streamlit.app/**. Người xem chọn một người dùng và thấy hệ thống gợi ý gì, vì sao, và khác LightGCN ở đâu.
 
-Demo **chỉ đọc kết quả đã tính sẵn**, không chạy mô hình. Dữ liệu trong `artifacts/demo/` được xuất từ lần chạy test 1 trên Kaggle ở đợt 1:
+Demo **chỉ đọc kết quả đã tính sẵn**, không chạy mô hình. Dữ liệu trong `artifacts/demo/` xuất từ lần chạy test 1 trên Kaggle ở đợt 1:
 - 300 người dùng test 1, một nửa chọn trong số người có mua sản phẩm thưa;
-- top-10 của 8 cấu hình (Popularity, BPR-MF, A–E và D′), kèm phần đóng góp của từng thành phần vào điểm;
+- top-10 của 8 cấu hình (Popularity, BPR-MF, A–E và D′), kèm đóng góp của từng thành phần;
 - hồ sơ khía cạnh, lịch sử mua và câu bằng chứng từ review của dữ liệu học;
 - chỉ số trên test 1 theo từng nhóm sản phẩm.
 
-Khi mở, demo kiểm tra dữ liệu theo schema chung (`aspectrec/schema.py`), gồm cả hai lỗi rò rỉ: review có thời điểm sau mốc chia, và gợi ý lại sản phẩm người dùng đã mua.
+Tên và ảnh sản phẩm lấy từ metadata Amazon Reviews 2023 (`item_meta.csv`), đủ cho 3.920/3.920 sản phẩm. Metadata này **chỉ để hiển thị**, mô hình không dùng.
+
+Khi mở, demo kiểm tra dữ liệu theo schema chung (`aspectrec/schema.py`), gồm cả hai lỗi rò rỉ: review sau mốc chia, và gợi ý lại sản phẩm đã mua.
 
 ## 6.2. Các màn hình
 
-**Tab Gợi ý.** Bên trái là mức quan tâm w_u(a) của người dùng theo 11 khía cạnh và lịch sử mua. Bên phải là top-10 của hệ thống E, mỗi sản phẩm có một thanh cho biết LightGCN, PPR và khớp khía cạnh đóng góp bao nhiêu vào điểm, kèm thẻ giải thích: câu khen trích từ review của người mua khác và câu người dùng từng viết về khía cạnh đó.
+Demo có bốn trang, chọn ở thanh bên.
 
-![Tab Gợi ý](hinh_demo/demo_1_goi_y.png)
+**Trang Gợi ý cho người dùng** đi theo năm bước:
 
-**Hình 6.1.** Tab Gợi ý cho một người dùng có sản phẩm thưa trong top-10.
+1. **Chọn người dùng** ở thanh bên, có thể lọc chỉ những người có sản phẩm thưa trong top-10 của E. Trang hiện lịch sử mua kèm ảnh.
+2. **Phân tích sở thích.** Ba khía cạnh có mức quan tâm w_u(a) cao nhất, kèm câu người dùng từng viết về khía cạnh đứng đầu.
+3. **Recommendation.** Ba thành phần LightGCN, PPR (β) và khớp khía cạnh (γ), cùng công thức gộp điểm.
+4. **Top-10.** Mười thẻ sản phẩm của E, mỗi thẻ có ảnh, tên, nhãn nhóm ("Ít tương tác" là thưa, "Phổ biến" là dày), điểm gộp và đóng góp của từng thành phần.
+5. **Explainability.** Bấm "Vì sao gợi ý?" trên một thẻ để xem khía cạnh khớp, mức quan tâm w, điểm khen s, câu khen của người mua khác, câu người dùng từng viết và biểu đồ cảm xúc theo khía cạnh.
 
-**Tab So sánh mô hình.** Đặt top-10 của E cạnh top-10 của một cấu hình khác (mặc định LightGCN); sản phẩm thưa được tô nền để thấy ngay cấu hình nào chạm được tới chúng.
+![Top-10, hạng 1–5](hinh_demo/demo_1_top10_1.png)
 
-![Tab So sánh mô hình](hinh_demo/demo_2_so_sanh.png)
+![Top-10, hạng 6–10](hinh_demo/demo_1_top10_2.png)
 
-**Hình 6.2.** So sánh top-10 của LightGCN và E cho cùng người dùng ở Hình 6.1; dòng tô nền là sản phẩm thưa. Với người dùng này, LightGCN có 8 sản phẩm thưa còn E có 6, nên E không phải lúc nào cũng thêm sản phẩm thưa; tính trên cả 300 người dùng thì E vẫn có nhiều hơn (mục 6.3).
+**Hình 6.1.** Bước 4 cho người dùng `AE327Q…4AQ` (trên: hạng 1–5, dưới: hạng 6–10): 6 sản phẩm thuộc nhóm thưa, gồm cả 4 hạng đầu. Nút xanh ở hạng 1 đánh dấu sản phẩm được giải thích ở Hình 6.3.
 
-**Tab Opinion Mining.** Người xem dán một review tiếng Anh bất kỳ; demo chạy luật v3 ngay lúc đó và hiện khía cạnh, chiều cảm xúc, điểm và câu bằng chứng. Từ khía cạnh được gạch chân, từ khen tô xanh, từ chê tô đỏ, nên thấy được vì sao phương pháp ra kết quả như vậy.
+**Trang So sánh mô hình** đặt top-10 của E cạnh top-10 của một cấu hình khác (mặc định A, tức LightGCN); dòng thuộc nhóm thưa được tô nền.
 
-![Tab Opinion Mining](hinh_demo/demo_3_opinion_mining.png)
+![Trang So sánh mô hình](hinh_demo/demo_2_so_sanh.png)
 
-**Hình 6.3.** Tab Opinion Mining với review mẫu. Mệnh đề "Fast shipping" bị bỏ qua vì nói về giao hàng; "doesn't … cheap" được đảo dấu thành khen.
+**Hình 6.2.** So sánh A (LightGCN) và E cho cùng người dùng; hai danh sách trùng 6 sản phẩm. A có 8 sản phẩm thưa còn E có 6, nên E không phải lúc nào cũng thêm sản phẩm thưa; kết quả trên cả 300 người dùng ở mục 6.3.
 
-**Tab Kết quả.** Bảng chỉ số trên test 1 của 8 cấu hình theo nhóm toàn bộ, thưa và dày; người xem chọn chỉ số cần hiện.
+![Trang Gợi ý, bước Explainability](hinh_demo/demo_3_giai_thich.png)
+
+**Hình 6.3.** Bước 5 cho cùng người dùng, với sản phẩm hạng 1 (ốp lưng, nhóm thưa). Khía cạnh khớp là Tương thích / Vừa vặn (w = 20%, s = +0,50). Câu trích có nhắc "great price", nhưng Giá / Giá trị có s = 0 vì số review khen và chê giá bằng nhau, nên biểu đồ không có thanh ở khía cạnh này.
+
+**Trang Opinion Mining.** Người xem dán một review tiếng Anh; demo chạy luật v3 ngay lúc đó, hiện khía cạnh, cảm xúc, điểm, câu bằng chứng và tô màu từ khía cạnh, cảm xúc, phủ định trong từng mệnh đề. Với review mẫu, mệnh đề "Fast shipping" bị bỏ qua vì nói về giao hàng, còn "doesn't … cheap" được đảo dấu thành khen.
+
+**Trang Kết quả.** Bảng chỉ số trên test 1 của 8 cấu hình theo nhóm toàn bộ, thưa và dày.
 
 ## 6.3. Một vài con số trên dữ liệu demo
 
@@ -45,15 +57,14 @@ Khi mở, demo kiểm tra dữ liệu theo schema chung (`aspectrec/schema.py`),
 | Gợi ý có lời giải thích theo khía cạnh | 92,9% | 92,7% |
 | Trong đó, riêng sản phẩm thưa | 48,4% | 48,4% |
 
-284 trên 300 người dùng có hồ sơ khía cạnh. Những người còn lại vẫn nhận được gợi ý, kèm dòng "Gợi ý dựa trên hành vi của người dùng tương tự".
+284 trên 300 người dùng có hồ sơ khía cạnh; số còn lại vẫn nhận gợi ý, kèm dòng "Gợi ý dựa trên hành vi của người dùng tương tự".
 
 ## 6.4. Cách chạy
 
-Chạy trên máy: `pip install -r requirements.txt` rồi `streamlit run demo/app.py`, hoặc dùng Docker (`docker build -t aspectrec . && docker run -p 8501:8501 aspectrec`). Mỗi lần push, CI chạy lint, test và build thử ảnh Docker; khi CI trên `main` xanh, CD cập nhật nhánh `demo-live` mà Streamlit Community Cloud theo dõi, nên bản công khai chỉ cập nhật khi code đã qua kiểm tra.
+Chạy trên máy: `pip install -r requirements.txt` rồi `streamlit run demo/app.py`, hoặc dùng Docker (`docker build -t aspectrec . && docker run -p 8501:8501 aspectrec`). CD chỉ cập nhật bản công khai (nhánh `demo-live`) khi CI trên `main` xanh.
 
 ## 6.5. Giới hạn của demo
 
-- **Demo vẫn hiển thị kết quả của đợt 1.** Hệ thống chính trong demo là E, có thành phần khía cạnh. Trên test 2, thêm khía cạnh vào điểm gộp làm giảm chất lượng xếp hạng (E-new kém B-new, mục 5.8.6), và cấu hình B-new chưa được đưa vào demo.
-- Bộ dữ liệu đã chia không kèm metadata, nên sản phẩm hiển thị bằng mã ASIN thay vì tên và ảnh.
+- **Demo vẫn hiển thị E của đợt 1**, tức có thành phần khía cạnh. Trên test 2, thêm khía cạnh vào điểm gộp làm giảm chất lượng xếp hạng (E-new kém B-new, mục 5.8.6), và B-new chưa có trong demo.
 - Demo chỉ có 300 người dùng test 1, không gợi ý cho người dùng tùy ý.
-- Thanh bên in thời điểm chia dữ liệu ở dạng thô (`2023-02-27 05:12:09.229000`).
+- Ảnh sản phẩm tải trực tiếp từ máy chủ ảnh của Amazon, nên máy xem demo cần có mạng; nếu đường dẫn hỏng thì chỉ mất ảnh.
