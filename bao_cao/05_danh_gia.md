@@ -117,7 +117,7 @@ Có thể sửa ba lỗi đầu bằng luật như đã làm ở mục 4.2, như
 
 - **Nhóm thưa có quá ít lượt trúng.** Mọi cấu hình chọn theo NDCG@10 toàn bộ chỉ trúng 1–3 lượt trong top-10, nên ΔNDCG@10 nhóm thưa gần như không kiểm định được. Recall@100 và thứ hạng trung vị là chỉ số chính cho nhóm này.
 - **Một lần chia dữ liệu, một hạt giống ngẫu nhiên.** Kết quả lặp lại được, nhưng mình chưa đo độ dao động khi đổi hạt giống hoặc mốc thời gian. Thí nghiệm 2 đo phần này: độ dao động theo seed ở mục 5.8.2, một mốc thời gian mới ở mục 5.8.6.
-- **Quy tắc chọn tham số chỉ nhìn NDCG@10 toàn bộ.** Mục 5.5 cho thấy quy tắc này chọn β quá nhỏ cho mục tiêu của đề tài. Nên đăng ký trước một quy tắc chọn có tính đến nhóm thưa.
+- **Quy tắc chọn tham số chỉ nhìn NDCG@10 toàn bộ.** Ở test 1, mục 5.5 gợi ý quy tắc này chọn β quá nhỏ cho nhóm thưa, nhưng test 2 không xác nhận điều đó (mục 5.8.6). Hai chiến lược đặt mục tiêu nhóm thưa ở mục 5.8.3 đều chọn β ở mép lưới, nên cách chọn β cho nhóm thưa vẫn là câu hỏi mở.
 - **Lưới tham số thô.** γ được chọn ở biên dưới (0,1). Lưới chưa thử γ nhỏ hơn, nên không loại trừ được việc một γ rất nhỏ giúp chút ít.
 - **Không có metadata sản phẩm.** Demo và lời giải thích hiển thị mã ASIN thay vì tên sản phẩm.
 
