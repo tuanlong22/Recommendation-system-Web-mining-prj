@@ -1,67 +1,52 @@
 # 1. Bài toán
 
-> Bản nháp, viết ngày 12/12/2026 từ đề xuất bản 3.3. Số liệu dữ liệu lấy từ `data/w18_all_end0331/stats.json` và báo cáo khả thi dữ liệu.
-
 ## 1.1. Phát biểu
 
-Đề tài giải bài toán **gợi ý top-K chia theo thời gian**. Hệ thống nhận mọi tương tác (người dùng, sản phẩm, số sao, review, thời điểm) xảy ra trước một mốc thời gian. Với mỗi người dùng có mua hàng sau mốc đó, hệ thống xếp hạng toàn bộ sản phẩm đã từng xuất hiện và trả về 10 sản phẩm đứng đầu. Sản phẩm người dùng thực sự mua sau mốc là đáp án đúng.
+Đề tài giải bài toán **gợi ý top-10 chia theo thời gian**.
 
-Đề tài quan tâm riêng tới **sản phẩm thưa**, tức sản phẩm chỉ có 1–5 lượt tương tác trước mốc. Câu hỏi trung tâm là: ý kiến trong review và cấu trúc đồ thị có giúp gợi ý những sản phẩm này tốt hơn so với chỉ dùng lịch sử mua không, và nếu có thì phần giúp được đến từ việc khớp đúng điều người dùng quan tâm, hay chỉ từ việc biết sản phẩm nào được khen nhiều.
+- **Đầu vào:** mọi tương tác (người dùng, sản phẩm, số sao, review, thời điểm) xảy ra trước một mốc thời gian, và mã người dùng cần gợi ý.
+- **Đầu ra:** 10 sản phẩm xếp đầu trong toàn bộ sản phẩm đã từng xuất hiện, trừ sản phẩm người dùng đã tương tác. Mỗi sản phẩm kèm điểm của từng thành phần và một lời giải thích trích từ review thật.
+- **Đáp án đúng:** sản phẩm người dùng thực sự mua sau mốc. Chỉ người dùng có mua hàng sau mốc mới được chấm. Chỉ số chính là NDCG@10 và Recall@20; nhóm thưa báo thêm Recall@100 (mục 5.1).
 
-| | Đầu vào | Đầu ra |
-| --- | --- | --- |
-| Hệ thống | Mã người dùng | Top-10 sản phẩm; mỗi sản phẩm kèm điểm của từng thành phần và một lời giải thích trích từ review thật |
-| Thực nghiệm | Dữ liệu đã chia train / validation / test | Chỉ số xếp hạng theo mô hình và theo nhóm độ thưa, bảng ablation, chất lượng Opinion Mining |
+Đề tài quan tâm riêng tới **sản phẩm thưa**, tức sản phẩm chỉ có 1–5 lượt tương tác trước mốc.
 
 ## 1.2. Câu hỏi nghiên cứu
 
 - **RQ1.** Các baseline lọc cộng tác (Popularity, BPR-MF, LightGCN) gợi ý sản phẩm thưa kém tới mức nào so với sản phẩm dày?
-- **RQ2.** Thêm Personalized PageRank trên đồ thị Người dùng–Sản phẩm–Khía cạnh có cải thiện xếp hạng không, và cải thiện ở nhóm sản phẩm nào?
-- **RQ3.** Tín hiệu khía cạnh trích từ review có thêm thông tin ngoài lọc cộng tác và đồ thị không? Thông tin đó là cá nhân hóa, hay chỉ là chất lượng chung của sản phẩm?
-- **RQ4.** Phương pháp khai phá ý kiến dựa trên từ điển trích khía cạnh và cảm xúc chính xác tới đâu, và hay sai ở đâu?
+- **RQ2.** Personalized PageRank (PPR) trên đồ thị Người dùng–Sản phẩm–Khía cạnh có cải thiện xếp hạng không, và ở nhóm sản phẩm nào?
+- **RQ3.** Tín hiệu khía cạnh trích từ review có thêm thông tin ngoài lọc cộng tác và đồ thị không? Đó là thông tin cá nhân hóa, hay chỉ là chất lượng chung của sản phẩm?
+- **RQ4.** Khai phá ý kiến dựa trên từ điển trích khía cạnh và cảm xúc chính xác tới đâu, và hay sai ở đâu?
+- **RQ5** (thêm ở thí nghiệm 2). PPR và khía cạnh có còn giúp khi gộp với một mô hình nền mạnh hơn LightGCN (LightCCF, 2025) không?
+
+RQ1–RQ4 được trả lời ở mục 5.3, RQ5 ở mục 5.8.6.
 
 ## 1.3. Dữ liệu
 
-**Nguồn.** Bộ Amazon Reviews 2023 (Hou và cộng sự, 2024), danh mục Cell Phones & Accessories, gồm 20,8 triệu review. Mỗi review có mã người dùng, mã sản phẩm (`parent_asin`), số sao, tiêu đề, nội dung và thời điểm. Ngoài ra đề tài dùng Opinion Lexicon của Hu & Liu (6.789 từ cảm xúc) và bộ review điện thoại có gán nhãn của Hu & Liu (Nokia 6610) để đối chiếu.
+Đề tài dùng bộ Amazon Reviews 2023 (Hou và cộng sự, 2024), danh mục Cell Phones & Accessories, và Opinion Lexicon của Hu & Liu (2004). Tiền xử lý gồm: giữ lần tương tác đầu tiên của mỗi cặp (người dùng, `parent_asin`); cắt cửa sổ 1/10/2021–31/3/2023, vì sau tháng 3/2023 dữ liệu bị thu thập thiếu; giữ người dùng có ít nhất 5 tương tác. Đề tài **không lọc phía sản phẩm** và **không lấy mẫu người dùng**, vì cả hai đều làm mất hoặc xếp nhầm nhóm sản phẩm thưa. Kết quả còn 42.939 người dùng, 87.521 sản phẩm và 327.916 tương tác (mật độ 8,7 × 10⁻⁵).
 
-**Tiền xử lý.** Có bốn bước:
-1. Mỗi cặp (người dùng, sản phẩm) chỉ giữ lần tương tác đầu tiên. Dùng `parent_asin` để gộp các biến thể màu và dung lượng của cùng một sản phẩm.
-2. Cắt cửa sổ thời gian từ 1/10/2021 đến 31/3/2023. Sau tháng 3/2023, số review mỗi tháng tụt từ khoảng 200 nghìn xuống còn vài chục nghìn, tức dữ liệu bị thu thập thiếu. Giữ phần đuôi này thì tập test sẽ có phân bố khác hẳn tập validation.
-3. Giữ người dùng có ít nhất 5 tương tác trong cửa sổ. **Không lọc phía sản phẩm**, vì lọc 5-core cả hai phía sẽ xóa đúng nhóm sản phẩm thưa cần nghiên cứu.
-4. Không lấy mẫu người dùng. Lấy mẫu làm nhóm độ thưa bị sai: khi lấy 15.000 người, 14,8% sản phẩm bị xếp vào nhóm thưa thực ra có hơn 50 tương tác trên toàn bộ dữ liệu.
+Dữ liệu được chia theo thời gian, tỷ lệ 80 / 10 / 10. Thí nghiệm 2 thêm tập test 2 là tháng 4/2023, nằm ngoài cửa sổ trên:
 
-| Chỉ số sau tiền xử lý | Giá trị |
-| --- | --- |
-| Người dùng / sản phẩm / tương tác | 42.939 / 87.521 / 327.916 |
-| Mật độ ma trận tương tác | 8,7 × 10⁻⁵ |
-| Tương tác mỗi người dùng | trung vị 6, p90 = 12 |
-| Sản phẩm chỉ có 1 tương tác | 57,8% |
-| Số từ mỗi review | trung vị 30; 14% review có ≤ 5 từ |
-| Số sao | 66,9% là 5 sao, 6,9% là 1 sao |
+| Tập | Khoảng thời gian | Tương tác | Người dùng được chấm | Dùng để |
+| --- | --- | --- | --- | --- |
+| Train | trước 21/1/2023 | 262.332 | | Huấn luyện, dựng hồ sơ khía cạnh và đồ thị |
+| Validation | 21/1 – 27/2/2023 | 32.792 | 12.036 | Chọn mọi tham số |
+| Test 1 | 27/2 – 31/3/2023 | 32.792 | 11.650 | Đợt 1, chạy một lần |
+| Test 2 | 1/4 – 30/4/2023 | 7.420 | 3.206 | Thí nghiệm 2, chạy một lần sau khi đóng băng giao thức |
 
-**Chia theo thời gian.** Sắp xếp mọi tương tác theo thời điểm rồi cắt theo tỷ lệ 80 / 10 / 10:
+Khi chấm một tập, mọi mô hình, hồ sơ và đồ thị được dựng lại trên toàn bộ dữ liệu trước tập đó, và chỉ người dùng đã có lịch sử mới được chấm. Tháng 4/2023 thuộc phần dữ liệu bị thu thập thiếu, nên test 2 nhỏ hơn nhiều so với test 1 (3.206 so với 11.650 người dùng được chấm). Test 2 chỉ dùng để xác nhận hoặc bác bỏ kết luận, không để so con số tuyệt đối.
 
-| Tập | Khoảng thời gian | Số tương tác | Dùng để |
+Nhóm độ thưa được đếm **chỉ trên dữ liệu học** của tập đang chấm:
+
+| Nhóm | Định nghĩa | Test 1: lượt mua / người dùng | Test 2: lượt mua / người dùng |
 | --- | --- | --- | --- |
-| Train | trước 21/1/2023 | 262.332 | Huấn luyện, dựng hồ sơ khía cạnh và đồ thị |
-| Validation | 21/1 → 27/2/2023 | 32.792 | Chọn siêu tham số và trọng số gộp |
-| Test | 27/2 → 31/3/2023 | 32.792 | Chạy một lần sau khi đã chốt cấu hình |
+| Thưa | 1–5 tương tác | 6.590 (22,6%) / 4.718 | 1.695 (22,8%) / 1.231 |
+| Dày | > 5 tương tác | 13.003 (44,5%) / 7.388 | 3.578 (48,2%) / 1.998 |
+| Chưa xuất hiện | 0 tương tác | 9.619 (32,9%) / 5.544 | 2.147 (28,9%) / 1.319 |
 
-Khi chấm test, mọi mô hình, hồ sơ và đồ thị được dựng lại trên train + validation. Chỉ người dùng đã có tương tác trước mốc chia mới được chấm: 12.036 người ở validation và 11.650 người ở test.
-
-**Nhóm độ thưa.** Số tương tác của mỗi sản phẩm được đếm **chỉ trong dữ liệu học** (train khi chấm validation, train + validation khi chấm test):
-
-| Nhóm | Định nghĩa | Lượt mua trong test | Người dùng có lượt mua thuộc nhóm |
-| --- | --- | --- | --- |
-| Thưa | 1–5 tương tác | 6.590 (22,6%) | 4.718 |
-| Dày | > 5 tương tác | 13.003 (44,5%) | 7.388 |
-| Chưa xuất hiện | 0 tương tác | 9.619 (32,9%) | 5.544 |
-
-Khoảng một phần ba lượt mua trong test là sản phẩm chưa từng xuất hiện trong dữ liệu học. Không thành phần nào của đề tài gợi ý được những sản phẩm này, nên Recall trên toàn bộ bị chặn trên ở khoảng 0,67. Đây là giới hạn của phạm vi đề tài.
+Khoảng một phần ba lượt mua ở test 1 và gần 30% ở test 2 là sản phẩm chưa từng xuất hiện trong dữ liệu học. Không thành phần nào gợi ý được chúng, nên Recall toàn bộ không thể đạt 1. Đây là giới hạn của phạm vi đề tài.
 
 ## 1.4. Chống rò rỉ dữ liệu
 
-- Hồ sơ khía cạnh, đồ thị, độ phổ biến và nhóm độ thưa chỉ dùng dữ liệu trước mốc chia.
-- Review của các lượt mua trong validation và test không được dùng ở đâu cả, vì riêng việc có review đã cho biết người dùng mua sản phẩm đó.
-- Trọng số gộp được chọn trên validation, không chọn trên test.
-- Có test tự động kiểm tra mọi dữ liệu dùng để dựng đặc trưng đều có thời điểm trước mốc chia. Dữ liệu xuất cho demo cũng được kiểm tra lại theo cùng quy tắc.
+- Hồ sơ khía cạnh, đồ thị, độ phổ biến và nhóm độ thưa chỉ dùng dữ liệu trước mốc chia. Review của các lượt mua trong validation và test không được dùng, vì riêng việc có review đã cho biết người dùng mua sản phẩm đó.
+- Code tự dừng khi dữ liệu học có tương tác không sớm hơn mốc chia (`aspectrec/cfdata.py`); dữ liệu demo được kiểm tra lại theo cùng quy tắc, kể cả việc danh sách gợi ý không chứa sản phẩm người dùng đã tương tác (`aspectrec/schema.py`).
+- Mọi tham số được chọn trên validation. Tuy vậy, test 1 đã được dùng thêm một lần cho phân tích bổ sung ở mục 5.5, nên không còn độc lập với các lựa chọn làm sau đó. Vì thế thí nghiệm 2 ghi mọi lựa chọn vào `results/thi_nghiem_2/giao_thuc.md`, đóng băng ở commit `ae152fe`, rồi mới chạy test 2 một lần. Phân tích làm sau khi đã xem test được ghi là phân tích bổ sung.
