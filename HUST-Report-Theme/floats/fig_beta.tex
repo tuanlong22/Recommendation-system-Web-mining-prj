@@ -1,0 +1,20 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.7cm}, report, width=7.9cm, height=5.1cm, ymajorgrids,
+  xtick={0,...,6}, xticklabels={0,\num{0.1},\num{0.3},\num{0.5},1,2,4}, xlabel={\LANG{Trọng số PPR}{PPR weight} $\beta$}, ymin=0,
+  every axis plot/.append style={line width=1.2pt,mark size=2pt}]
+\nextgroupplot[legend to name=legBeta, legend columns=2, title={\LANG{(a) Toàn bộ người dùng}{(a) All users}}, ylabel={NDCG@10 ($\times10^{-3}$)}, ymax=12]
+\addplot[cBlue,mark=*] table[x=idx,y=gn]{generated/beta_curves.dat}; \addlegendentry{LightGCN + PPR}
+\addplot[cAqua,mark=square*] table[x=idx,y=cn]{generated/beta_curves.dat}; \addlegendentry{LightCCF + PPR}
+\nextgroupplot[title={\LANG{(b) Nhóm thưa}{(b) Sparse group}}, ylabel={Recall@100 ($\times10^{-3}$)}, ymax=17]
+\addplot[cBlue,mark=*] table[x=idx,y=gr]{generated/beta_curves.dat};
+\addplot[cAqua,mark=square*] table[x=idx,y=cr]{generated/beta_curves.dat};
+\end{groupplot}
+\end{tikzpicture}
+
+{\hypersetup{linkcolor=cInk}\ref{legBeta}}
+\caption{\LANG{Đánh đổi theo trọng số PPR trên validation ($\lambda=0$, trung bình 3 hạt giống). $\beta=0$ là mô hình nền đứng riêng. Các mốc $\beta$ được đặt cách đều.}%
+{Trade-off along the PPR weight on validation ($\lambda=0$, mean over 3 seeds). $\beta=0$ is the backbone alone. Values of $\beta$ are equally spaced on the axis.}}
+\label{fig:beta}
+\end{figure}

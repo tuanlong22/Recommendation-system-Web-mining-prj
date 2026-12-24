@@ -8,10 +8,14 @@ Theme LaTeX cho báo cáo học thuật khổ A4, dùng bảng màu đỏ HUST v
 - `hustreport.sty`: bố cục A4, lề báo cáo, font chữ, tiêu đề chương/mục,
   header/footer, màu liên kết và trang bìa. Tùy chọn `[vietnamese]` là mặc
   định; dùng `[english]` cho nhãn bìa, tiêu đề và placeholder tiếng Anh.
-- `AspectRec_report_vi.tex`: khung báo cáo tiếng Việt.
-- `AspectRec_report_en.tex`: khung báo cáo tiếng Anh.
-- `AspectRec_report_vi.pdf` và `AspectRec_report_en.pdf`: bản PDF xem trước
-  tương ứng; các placeholder trong PDF là nội dung mẫu, không phải dữ liệu thật.
+- `AspectRec_report_vi.tex`, `AspectRec_report_en.tex`: nội dung báo cáo tiếng
+  Việt và tiếng Anh; PDF cùng tên là bản đã biên dịch.
+- `aspectrec-report.sty`: macro dùng chung. `\LANG{...}{...}` chọn ngôn ngữ,
+  `\V{0.65}` in số với dấu thập phân đúng theo ngôn ngữ.
+- `floats/`: hình và bảng dùng chung cho hai bản, nên sửa một lần là đủ.
+- `generated/`: số liệu của bảng và hình, sinh từ `results/` bằng
+  `python scripts/21_report_assets.py` (chạy ở gốc repo). Không sửa tay.
+- `references.bib`: tài liệu tham khảo.
 
 ## Biên dịch
 

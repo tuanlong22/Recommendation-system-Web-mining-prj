@@ -1,103 +1,363 @@
 \documentclass[12pt,a4paper,oneside]{report}
 \usepackage[english]{hustreport}
+\usepackage{aspectrec-report}
 
-\title{Sparse Product Recommendation}
-\reportsubtitle{Combining LightGCN, Personalized PageRank, and Opinion Mining}
+\title{AspectRec: Recommending Items with Few Interactions}
+\reportsubtitle{LightGCN, Personalized PageRank and Opinion Mining}
 \reportcourse{WEB MINING REPORT}
-\reportadvisor{\HUSTPlaceholder{advisor name and academic title}}
+\reportadvisor{\HUSTPlaceholder{full name and academic title}}
 \reportgroup{Group 7}
-\reportmembers{\textnormal{[Member name 1] -- [Student ID 1]}\\
-  \textnormal{[Member name 2] -- [Student ID 2]}\\
-  \textnormal{[Member name 3] -- [Student ID 3]}\\
-  \textnormal{[Member name 4] -- [Student ID 4]}\\
-  \textnormal{[Member name 5] -- [Student ID 5]}}
+\reportmembers{Nguyễn Đình Tuấn Long -- 20262104M\\
+  Nguyễn Thị Nhã Linh -- 20261262M\\
+  Nguyễn Minh Dương -- 20262106M\\
+  Đào Mai Sơn -- 20262113M\\
+  Nguyễn Lương Quỳnh Trang -- 20252761M}
 \reportlocation{Hanoi}
 \date{December 2026}
 \hypersetup{
-  pdftitle={Sparse Product Recommendation},
-  pdfauthor={AspectRec Project Team}
+  pdftitle={AspectRec: Recommending Items with Few Interactions},
+  pdfauthor={Group 7}
 }
 
 \begin{document}
-
-\hypersetup{pageanchor=false}
 \HUSTReportCover
-\clearpage
-\hypersetup{pageanchor=true}
+\setstretch{1.08}
 
-\pagenumbering{Roman}
+\pagenumbering{roman}
 \chapter*{Abstract}
-\addcontentsline{toc}{chapter}{Abstract}
-\HUSTPlaceholder{problem, method, main results, and conclusion}
-\tableofcontents
+Most items on an e-commerce site are bought only a handful of times, so recommenders that learn from interactions alone almost never surface them. This report studies two additional sources of information for a graph-based collaborative filter: Personalized PageRank (PPR) on a user--item--aspect graph, and aspect profiles extracted from review text by lexicon-based opinion mining. The resulting system, AspectRec, fuses three scores after training. We evaluate it on the Cell Phones \& Accessories category of Amazon Reviews 2023, with \V{42939} users, \V{87521} items and \V{327916} interactions. The data are split by time, the whole catalogue is ranked, and two consecutive test sets are used. The second was scored only once, after the design had been frozen.
 
+PPR on the user--item graph improves LightGCN on both test sets: NDCG@10 rises by \V{0.0004} on the first (95\% confidence interval \V{0.0001} to \V{0.0006}) and by \V{0.0015} on the second (\V{0.0006} to \V{0.0024}). Aspect information brings no stable improvement, whether it enters through the graph or through a preference-matching score. On items with 1 to 5 interactions every configuration remains very weak, and the gain observed on the first test set is not clearly reproduced on the second. The opinion miner reaches an aspect-detection F1 of \V{0.65} and \V{0.61} on two independently labelled review sets. The main contribution is an evaluation procedure that isolates each component, includes a non-personalized control and re-tests on fresh data, and thereby shows which components help and which do not.
+
+\medskip
+\noindent\textbf{Keywords:} recommender systems; items with few interactions; LightGCN; Personalized PageRank; opinion mining; aspect profiles; temporal evaluation.
+
+\tableofcontents
 \clearpage
 \pagenumbering{arabic}
 
-\chapter{Problem Definition}
-\section{Problem Statement}
-\HUSTPlaceholder{content from bao\_cao/01\_bai\_toan.md}
-\section{Data and Scope}
-\HUSTPlaceholder{data source, preprocessing, split, and research questions}
+\chapter{Introduction}
+\label{ch:intro}
 
-\chapter{Motivation}
-\section{Challenges of Sparse Products}
-\HUSTPlaceholder{motivation and research gap}
-\section{Objectives and Hypotheses}
-\HUSTPlaceholder{objectives, contributions, and hypotheses}
+\section{Context and problem}
+Collaborative filtering infers taste from past interactions: two people who bought similar things are assumed to like similar things. This works when items have enough purchases, but e-commerce catalogues are long-tailed. In the data used here, about \pct{85} of the items have at most 5 interactions. Their representations are learned from very little signal, so they usually lose out to popular items at ranking time~\cite{park2008longtail,yin2012longtail}.
 
-\chapter{Baselines}
-\section{Baseline Models}
-\HUSTPlaceholder{Popularity, BPR-MF, and LightGCN}
-\section{Setup and Baseline Results}
-\HUSTPlaceholder{experimental setup, results table, and source files in results/}
+These items do carry another kind of information. A review saying ``the case fits well but the magnet is weak'' tells us that the product is praised for its fit and criticized for its grip, which a purchase record alone cannot express. If we also know that a user tends to care about grip, we have one more reason to rank the item higher or lower, and a sentence to quote when explaining the recommendation.
 
-\chapter{Proposed Method}
-\section{AspectRec Overview}
-\HUSTPlaceholder{architecture diagram and processing flow}
-\section{Opinion Mining and Aspect Profiles}
-\HUSTPlaceholder{11 aspects, extraction rules, and profile construction}
-\section{Personalized PageRank and Score Fusion}
-\HUSTPlaceholder{graph, scoring equation, parameters, and selection}
+The problem is stated as follows. Given a set of users $U$, a set of items $I$, and time-stamped interactions and reviews before a cut-off $t$, rank all items that user $u$ has not yet interacted with so that the items $u$ buys after $t$ appear near the top. An item belongs to the \emph{sparse group} if it has 1 to 5 interactions before $t$ and to the \emph{dense group} if it has more than 5. Items with no interaction at all are \emph{unseen}. The system cannot recommend them, but they still count in the denominator of recall.
+
+\section{Research questions and hypotheses}
+\label{sec:rq}
+The aim is to measure what the graph and the aspects each contribute, above all in the sparse group. We ask five research questions (RQs):
+\begin{description}[leftmargin=1.25cm,labelwidth=1.05cm,font=\bfseries]
+\item[RQ1] How do interaction-only models perform on sparse items compared with dense ones?
+\item[RQ2] Does PPR on the graph improve LightGCN, and do aspect nodes add anything?
+\item[RQ3] Is matching each user's aspect interests better than simply adding a general quality score of the item?
+\item[RQ4] How accurate is lexicon-based opinion mining on real reviews?
+\item[RQ5] Do the graph and the aspects still help when LightGCN is replaced by a stronger backbone?
+\end{description}
+
+Six hypotheses were recorded before any test result was seen. H1: the baselines are far worse on sparse items. H2: PPR on the user--item graph improves LightGCN only a little. H3: aspect information helps sparse items more than dense ones. H4: the full system is best on sparse items and on par with LightGCN on dense ones. H5: lexicon-based opinion mining has higher precision than recall. H6: matching aspect interests beats general quality on sparse items. Before scoring the second test set we added two predictions for RQ5. P1: PPR helps LightCCF less than it helps LightGCN. P2: aspects help neither backbone.
+
+\section{Scope and contributions}
+The study covers one product category, English reviews, offline evaluation, and users with at least 5 interactions. It makes three contributions:
+\begin{enumerate}
+\item a recommender that fuses LightGCN, PPR and opinion mining, in which the last two are deterministic and every aspect score can be traced back to specific review sentences;
+\item an experimental design that isolates each component, with a control configuration that replaces personal interest by general quality, bootstrap confidence intervals, and separate analyses for sparse and dense items;
+\item a re-test on a second test set with a list of comparisons fixed in advance, which shows that the benefit of PPR is reproduced while that of aspects is not.
+\end{enumerate}
+
+\chapter{Background and related work}
+\label{ch:related}
+
+\section{Collaborative filtering and graph models}
+Matrix factorization represents users and items by latent vectors and predicts preference with a dot product~\cite{koren2009matrix}. For implicit feedback such as purchases, BPR optimizes the ordering directly: a purchased item should score higher than one that was not~\cite{rendle2009bpr}. NGCF brings the structure of the user--item graph into representation learning~\cite{wang2019ngcf}. LightGCN~\cite{he2020lightgcn} removes the linear transformations and activation functions and keeps only neighbourhood propagation:
+\begin{equation}
+\mathbf e_u^{(l+1)}=\sum_{i\in N(u)}\frac{\mathbf e_i^{(l)}}{\sqrt{|N(u)||N(i)|}},\qquad
+S_{\mathrm{CF}}(u,i)=\bar{\mathbf e}_u^{\top}\bar{\mathbf e}_i,
+\label{eq:lightgcn}
+\end{equation}
+where $\bar{\mathbf e}$ is the average over layers and items are propagated in the same way. Being both simple and strong, LightGCN serves as our main backbone.
+
+Contrastive learning is the next line of development. SGL builds perturbed views of the graph to enrich the training signal~\cite{wu2021sgl}. LightCCF~\cite{zhang2025lightccf} uses a contrastive loss that pulls users towards the items they bought and pushes them away from other users and items, so that the effect of neighbourhood aggregation is obtained within the objective itself. CAGED~\cite{que2025caged} targets popularity bias by re-estimating the edge weights used in graph aggregation. These two 2025 models let us check whether conclusions drawn from LightGCN survive a stronger backbone.
+
+\section{Personalized PageRank for recommendation}
+PageRank orders nodes by the stationary distribution of a random walk~\cite{page1999pagerank}. If the walk may only restart at a chosen set of nodes, the ranking becomes context dependent~\cite{haveliwala2002topic}; when that set is a single user, we obtain Personalized PageRank. Random walks have been used to balance accuracy and diversity in the long tail~\cite{yin2012longtail,christoffel2015blockbusters}. They need no training and can reach an item with a single purchase, provided that a short path links it to the user's history.
+
+\section{Aspect-based opinion mining}
+Aspect-based opinion mining determines which attributes a review discusses and with what attitude. Hu and Liu~\cite{hu2004mining} extract product features from frequent noun phrases and assign polarity with a lexicon of positive and negative words. Ding et al.~\cite{ding2008holistic} give more weight to opinion words close to the aspect and handle negation and context-dependent words. The lexicon approach requires no training data and each decision can be inspected, but its coverage is bounded by the lexicon and it struggles with implicit praise and criticism~\cite{liu2012sentiment}.
+
+\section{Combining reviews, graphs and explanations}
+TriRank~\cite{he2015trirank} extends the bipartite graph to a tripartite user--item--aspect graph and ranks on it. EFM~\cite{zhang2014efm} injects aspect-level attention and quality into matrix factorization to produce explainable recommendations. Explanations help users understand and judge a recommendation, but a persuasive explanation does not imply an accurate recommendation~\cite{zhang2020explainable}. AspectRec takes up the tripartite graph and the aspect profile, but keeps its components separate and combines them at score level, in the manner of a weighted hybrid~\cite{burke2002hybrid}. Each component can therefore be switched on or off and its contribution measured.
+
+\chapter{Data and exploratory analysis}
+\label{ch:data}
+
+\section{Source and preprocessing}
+The data come from the Cell Phones \& Accessories category of Amazon Reviews 2023~\cite{hou2024bridging}. Each record contains a user, an item, a star rating, a title, the review text and a timestamp. A review counts as one interaction whatever its rating, because the task is to predict which item a user will choose. Variants in colour or size are merged under their parent product.
+
+Preprocessing has three steps. First, only the earliest interaction is kept for each user--item pair. Second, interactions between 1 October 2021 and 31 March 2023 are retained. Monthly review counts fall sharply after March 2023 because collection was incomplete, so later months are excluded from the main window. Third, users with at least 5 interactions inside the window are kept. Items are not filtered, since doing so would remove the very group under study. The result is \V{327916} interactions between \V{42939} users and \V{87521} items, a density of about $\V{8.7}\times10^{-5}$.
+
+\section{Temporal split}
+Interactions are split 80/10/10 by global time. This avoids the leakage from the future that random splits or leave-last-one-out can introduce~\cite{ji2023leakage}. The three evaluation sets play different roles (Table~\ref{tab:data}):
+\begin{itemize}
+\item \textbf{Validation} is used to choose every hyperparameter.
+\item \textbf{Test 1} is used to score the configurations of the first round of experiments.
+\item \textbf{Test 2} is April 2023, outside the main window. It is used to re-examine the conclusions after Test 1 had been seen, and contains only users and items already present in the main window.
+\end{itemize}
+Before each evaluation, the models, aspect profiles, graph and sparse/dense groups are rebuilt from all data preceding that set. Users with no interaction in the learning data are skipped: 764 on validation, 551 on Test 1 and none on Test 2.
+
+\input{floats/tab_data.tex}
+
+\section{Characteristics of the data}
+\label{sec:eda}
+Figure~\ref{fig:eda-groups} contrasts the make-up of the catalogue with that of the purchases to be predicted. Sparse items account for \pct{85.0} to \pct{86.8} of the catalogue but receive only \pct{20.9} to \pct{22.8} of the purchases in the evaluation periods, whereas the roughly \pct{15} of dense items attract almost half. A model that recommends only popular products can thus look acceptable overall while ignoring most of the catalogue, which is why results are always broken down by group.
+
+\input{floats/fig_eda_groups.tex}
+
+Between \pct{28.9} and \pct{35.5} of the purchases fall on items unseen in the learning data. No model in this report can predict them. Figure~\ref{fig:eda-reach} shows the consequence at user level: about \pct{17} to \pct{20} of the evaluated users bought only unseen items and therefore always score 0. Averaged over users, the ceiling of Recall is \V{0.67} on validation, \V{0.69} on Test 1 and \V{0.72} on Test 2. The absolute values in Chapter~\ref{ch:results} should be read with this limit in mind.
+
+\input{floats/fig_eda_reach.tex}
+
+The number of purchases per user within an evaluation period is strongly skewed (Figure~\ref{fig:eda-hist}). On Test 1, \pct{44.5} of the evaluated users bought a single item; the median is 2 and the mean \V{2.51}. Test 2 is shorter, so the share rises to \pct{51.5} and the mean drops to \V{2.31}. For most users the system must find one or two items among more than \V{80000} candidates, so NDCG@10 and Recall@20 are small and vary widely between users.
+
+\input{floats/fig_eda_hist.tex}
+
+On the content side, about \pct{95} of users and \pct{82} of items have at least one detected aspect, and a review contains about \V{2.1} aspects on average. This coverage is high enough for aspect profiles to affect nearly all recommendations. The profile of a sparse item, however, is built from at most 5 reviews and is itself noisy.
+
+\chapter{The AspectRec method}
+\label{ch:method}
+
+\section{Overview}
+Figure~\ref{fig:arch} shows the architecture. LightGCN learns a score $S_{\mathrm{CF}}(u,i)$ from interaction history. Opinion mining turns reviews into aspect profiles of users and items. The profiles are used twice: as aspect nodes and edges in the graph from which $S_{\mathrm{PPR}}(u,i)$ is computed, and in the matching score $S_{\mathrm{Asp}}(u,i)$. The three scores are normalized and fused into one ranking. LightGCN uses interactions, PPR exploits paths in the graph, and opinion mining exploits content. Fusing after training keeps the three sources independent, so each can be assessed on its own.
+
+\input{floats/fig_architecture.tex}
+
+\section{Lexicon-based opinion mining}
+\label{sec:om}
+Each review is parsed into (aspect, sentiment, evidence sentence) triples over the 11 aspects of Table~\ref{tab:aspects}. The aspects and their keywords were built from the 350 most frequent noun phrases, mapped to aspects by hand. A phrase was kept only if it did not lower F1 on the development set.
+
+\input{floats/tab_aspects.tex}
+
+The procedure has four steps:
+\begin{enumerate}
+\item \emph{Clause splitting} at punctuation and at contrastive conjunctions (\textit{but}, \textit{however}, \textit{although}, \textit{though}). Clauses about shipping or the seller are skipped.
+\item \emph{Aspect detection} by keyword, longest phrase first. Product names do not count; for instance, ``screen'' in ``screen protector'' is not a comment on the display.
+\item \emph{Sentiment scoring} for aspect $a$ in clause $c$, using the opinion words within 5 words of the keyword:
+\begin{equation}
+o(c,a)=\sum_{j\in \mathrm{win}(a)}\frac{\mathrm{pol}(j)}{\mathrm{dist}(j,a)},\qquad \mathrm{pol}(j)\in\{-1,+1\},
+\label{eq:opinion}
+\end{equation}
+where $\mathrm{pol}(j)$ comes from the lexicon of Hu and Liu~\cite{hu2004mining} with additions for the phone domain, and is flipped if a negation occurs in the 4 preceding words. The inverse-distance weight follows Ding et al.~\cite{ding2008holistic}.
+\item \emph{Aggregation per review}: scores are summed over clauses. A positive sum is praise, a negative one criticism, and a zero sum or the absence of opinion words is neutral. The clause with the largest $|o(c,a)|$ is stored as evidence.
+\end{enumerate}
+Star ratings are not used at any step, because a five-star review may still criticize a particular aspect.
+
+\section{Aspect profiles and matching}
+\label{sec:profile}
+The user profile captures \emph{interest}, regardless of praise or criticism, in tf--idf form:
+\begin{equation}
+w_u(a)=\frac{\mathrm{tf}_u(a)\cdot\mathrm{idf}(a)}{\sum_{a'}\mathrm{tf}_u(a')\cdot\mathrm{idf}(a')},\qquad
+\mathrm{idf}(a)=\log\frac{|U|}{|\{u: u \text{ mentions } a\}|},
+\label{eq:user}
+\end{equation}
+where $\mathrm{tf}_u(a)$ is the share of $u$'s reviews that mention $a$. The idf factor discounts aspects that everyone talks about. The item profile captures \emph{perceived quality}:
+\begin{equation}
+s_i(a)=\frac{n_i^{+}(a)-n_i^{-}(a)}{n_i^{+}(a)+n_i^{-}(a)+n_i^{0}(a)+k},
+\label{eq:item}
+\end{equation}
+where $n_i^{+},n_i^{-},n_i^{0}$ are the numbers of positive, negative and neutral reviews. The smoothing constant $k$ pulls the score towards 0 when an item has few reviews. The matching score is
+\begin{equation}
+S_{\mathrm{Asp}}(u,i)=\sum_{a} w_u(a)\,s_i(a).
+\label{eq:match}
+\end{equation}
+
+To test the value of personalization we use a control that replaces $w_u$ by uniform weights: $Q(i)=\frac{1}{11}\sum_a s_i(a)$, which is the same for every user. $Q(i)$ is not part of the proposed system. It only answers whether a gain, if any, comes from knowing the user or from favouring items that are praised in general.
+
+\section{Personalized PageRank on the heterogeneous graph}
+\label{sec:ppr}
+The undirected graph has three node types and three edge types (Figure~\ref{fig:graph}). User--item edges have weight 1. User--aspect edges have weight $\lambda$ times the number of $u$'s reviews that mention $a$. Item--aspect edges have weight $\lambda\, n_i^{+}(a)$, counting praise only, so that the walk is steered towards items that do well on that aspect. Let $A$ be the adjacency matrix, $D$ the diagonal matrix of weighted degrees and $\mathbf e_u$ the unit vector at node $u$. The PPR score results from iterating
+\begin{equation}
+\mathbf r\leftarrow \rho\,\mathbf e_u+(1-\rho)\,A D^{-1}\mathbf r
+\label{eq:ppr}
+\end{equation}
+with restart probability $\rho=\V{0.15}$ for 30 iterations; $S_{\mathrm{PPR}}(u,i)$ is the entry of $\mathbf r$ at node $i$. The parameter $\lambda$ controls the role of aspects. Setting $\lambda=0$ gives the plain user--item graph, so comparing $\lambda=0$ with $\lambda>0$ measures the contribution of the aspect nodes.
+
+\input{floats/fig_graph.tex}
+
+\section{Score fusion and ranking}
+The three scores live on different scales. They are standardized per user over the whole catalogue, $z(S)(u,i)=(S(u,i)-\mu_u)/\sigma_u$, and combined linearly:
+\begin{equation}
+\mathrm{score}(u,i)=z(S_{\mathrm{CF}})+\beta\,z(S_{\mathrm{PPR}})+\gamma\,z(S_{\mathrm{Asp}}).
+\label{eq:fusion}
+\end{equation}
+Items that $u$ has already interacted with are removed and the rest are sorted by decreasing score. With $\beta=\gamma=0$ the formula reproduces the ranking of the backbone. Because fusion needs only $S_{\mathrm{CF}}$, LightGCN can be replaced by LightCCF without changing anything else.
+
 \section{Explanations}
-\HUSTPlaceholder{explanation generation and validation}
+For a recommendation $(u,i)$ the system selects $a^{*}=\arg\max_a w_u(a)\,s_i(a)$ among the aspects that have $s_i(a)>0$ and a positive evidence sentence, and shows that aspect with the sentence quoted from the review. If no aspect qualifies, the explanation states that the recommendation rests on purchase behaviour. An explanation describes the aspect-matching score, which is one part of the fused score, not the full reason for the ranking.
 
-\chapter{Evaluation}
-\section{Experimental Setup}
-\HUSTPlaceholder{data, metrics, configurations, and evaluation protocol}
-\section{Results and Discussion}
-\HUSTPlaceholder{tables, figures, and results traceable to results/}
+\chapter{Experimental setup}
+\label{ch:setup}
+
+\section{Baselines and configurations}
+There are five baselines: Popularity (items sorted by interaction count), BPR-MF~\cite{rendle2009bpr}, LightGCN~\cite{he2020lightgcn}, CAGED~\cite{que2025caged} and LightCCF~\cite{zhang2025lightccf}. On top of LightGCN, configurations A to E switch the components on one at a time (Table~\ref{tab:configs}). The pair B--A measures the effect of PPR, C--B that of aspect nodes in the graph, D--A that of aspect matching, D--D$'$ that of personalization, and E--A that of the full system.
+
+\input{floats/tab_configs.tex}
+
+\section{Hyperparameter selection}
+\label{sec:select}
+All parameters are chosen on validation. The search spaces of the backbones and the selected values are given in Table~\ref{tab:params}. The models are trained in PyTorch on a Tesla T4 GPU with the Adam optimizer~\cite{kingma2015adam}.
+
+\input{floats/tab_params.tex}
+
+\textbf{Round 1.} Fusion weights are chosen from $\beta,\gamma\in\{\V{0.1},\V{0.3},\V{0.5},1\}$, $\lambda\in\{\V{0.1},\V{0.3},\V{0.5}\}$ and $k\in\{1,3\}$, 137 combinations in total, by NDCG@10 over all users. Two further configurations, B$^{\ast}$ and E$^{\ast}$, are also chosen on validation, but by NDCG@10 on the sparse group. The decision to analyse them was taken after the Test 1 results had been seen, so they are reported as supplementary analysis.
+
+\textbf{Round 2.} The grid is extended with $\beta\in\{2,4\}$ (193 combinations) and results are averaged over 3 seeds. Three selection strategies were specified in advance: (a) overall NDCG@10; (b) sparse-group Recall@100; (c) the mean of the two after normalization. Strategies (b) and (c) both select $\beta=4$, which lowers dense-group NDCG@10 from \V{0.0171} to \V{0.0115}, a loss of \pct{33}. Strategy (a) was therefore adopted and gives $\beta=\V{0.3}$ for B-new. Configuration B-adapt sets $\beta$ to 0, \V{0.1} or \V{0.3} for users with at most 3, with 4 to 5, or with 6 or more interactions. The configurations built on LightCCF are selected in the same way.
+
+The list of configurations, 12 pairwise comparisons, two difference-in-differences and the decision rule were frozen on 22 December 2026, before Test 2 was scored exactly once. One deviation must be reported: in an earlier trial run of the code we inadvertently saw the Test 2 results of Popularity and the overlap between PPR and Popularity for 100 users. No parameter was chosen on the basis of this information.
+
+\section{Metrics}
+\label{sec:metrics}
+For each user, all items in the learning data except those already interacted with are ranked. This avoids the distortions of scoring against a sample of negative items~\cite{krichene2020sampled}. Let $T_u$ be the set of items $u$ buys in the evaluation period and let $\mathrm{rel}_r\in\{0,1\}$ indicate whether position $r$ is correct. Then
+\begin{equation}
+\mathrm{Recall@}K=\frac{\sum_{r=1}^{K}\mathrm{rel}_r}{|T_u|},\qquad
+\mathrm{NDCG@}K=\frac{\sum_{r=1}^{K}\mathrm{rel}_r/\log_2(r+1)}{\sum_{r=1}^{\min(K,|T_u|)}1/\log_2(r+1)}.
+\label{eq:metrics}
+\end{equation}
+NDCG~\cite{jarvelin2002ndcg} measures quality at the top of the list and Recall measures coverage. Both are averaged over users. For a group result, $T_u$ contains only items of that group and the average runs over users with at least one such item, while the ranked list remains the whole catalogue. Because top-10 hits on sparse items are so rare, for that group we report Recall@100, the number of top-10 hits, and the median rank of the best-placed correct sparse item.
+
+For opinion mining we report precision (P), recall (R) and micro F1 of aspect detection, F1 of (aspect, sentiment) pairs, and sentiment macro-F1 over correctly detected aspects. Agreement between two annotators is measured with the kappa coefficient~\cite{cohen1960kappa}.
+
+\section{Quantifying uncertainty}
+Each comparison uses a user-level bootstrap~\cite{efron1993bootstrap}: users are resampled \V{1000} times, the mean difference between the two configurations is computed on the same users each time, and the 95\% percentile interval is taken as the confidence interval (CI). A difference is called significant when the interval excludes 0. No correction for multiple comparisons is applied, so borderline results call for caution. The intervals reflect variation in the user sample, not variation due to initialization. The latter is examined separately by training LightGCN with 3 seeds on validation and Test 1 (Table~\ref{tab:seed}).
+
+\chapter{Results and discussion}
+\label{ch:results}
+
+\section{RQ1: baselines on sparse items}
+\input{floats/tab_baseline_val.tex}
+\input{floats/tab_test1.tex}
+
+Tables~\ref{tab:baseline-val} and~\ref{tab:test1} show the same ordering. On Test 1 LightGCN reaches an NDCG@10 of \V{0.0086}, about \V{2.6} times that of Popularity, while BPR-MF falls below even Popularity. CAGED is nearly identical to LightGCN. LightCCF is the strongest single model with an NDCG@10 of \V{0.0105}, ahead of LightGCN by \DCI{0.0018}{0.0008}{0.0030} (supplementary analysis, Table~\ref{tab:boot-sup}).
+
+Every baseline collapses on sparse items. Of the \V{6590} sparse purchases in Test 1, LightGCN places only 1 in the top 10 and LightCCF places 4. The median rank of the best-placed correct sparse item is \V{9752} for LightGCN, far beyond any practical recommendation list. Even LightCCF attains an NDCG@10 of just \V{0.0003} on sparse items against \V{0.0203} on dense ones. \textbf{H1 is supported.}
+
+Figure~\ref{fig:rank} shows the full rank distribution on Test 2. In the sparse group, LightCCF brings a correct item into the top \V{1000} for \pct{7.3} of users, PPR alone for \pct{4.5} and LightGCN for \pct{1.1}. In the dense group the three models lie close together, between \pct{44.8} and \pct{50.9}. The methods thus differ mainly on sparse items, but at depths no user would ever see.
+
+\input{floats/fig_rank.tex}
+
+\section{RQ2: contribution of Personalized PageRank}
+\label{sec:rq2}
+\input{floats/fig_forest_t1.tex}
+
+On Test 1, adding PPR to LightGCN (B versus A) raises NDCG@10 by \DCI{0.0004}{0.0001}{0.0006}, or about \pct{4.5}. Overall Recall@100 and sparse Recall@100 also rise significantly (Figure~\ref{fig:forest-t1}). On Test 2, B-new raises NDCG@10 from \V{0.0063} to \V{0.0077}, a difference of \DCI{+0.0015}{0.0006}{0.0024} or about \pct{24}, and Recall@100 by \DCI{0.0052}{0.0029}{0.0082}. Part of the larger relative gain comes from LightGCN being weaker on Test 2. The original B, with $\beta=\V{0.1}$ unchanged, also beats A on Test 2, by \DCI{0.0011}{0.0004}{0.0018} (supplementary analysis), so the conclusion does not hinge on the re-selection of $\beta$.
+
+PPR is useful because it differs from the backbone. On Test 1, the top 20 of PPR with $\lambda=0$ shares only \pct{5.3} of its items with the top 20 of Popularity, against \pct{19.1} for LightGCN (computed on \V{2000} users). On its own, PPR has a lower NDCG@10 than LightGCN on Test 1 (\V{0.0061} versus \V{0.0086}) but a much higher sparse Recall@100 (\V{0.0117} versus \V{0.0017}). It is therefore better suited to complementing the backbone than to replacing it.
+
+Aspect nodes in the graph add nothing. C does not differ significantly from B on any of the three main metrics. One explanation consistent with the figures is that only 11 aspect nodes are connected to tens of thousands of items, so the mass flowing through them is spread towards frequently mentioned products: the top-20 overlap with Popularity grows from \pct{5.3} to \pct{14.5} when $\lambda$ goes from 0 to \V{0.1}.
+
+\textbf{H2 is partly supported}: the gain is real and reproduced; it is small on Test 1 but no longer small on Test 2.
+
+\section{Results on Test 2}
+\input{floats/tab_test2.tex}
+\input{floats/fig_forest_t2.tex}
+
+Table~\ref{tab:test2} and Figure~\ref{fig:forest-t2} summarize the re-test. Absolute values on Test 2 are not directly comparable with those on Test 1, because the sets differ in length, in how users were selected and in the amount of learning data. Only differences between configurations within one set are meaningful. Three points stand out:
+\begin{itemize}
+\item The benefit of PPR over LightGCN is reproduced for users overall. On sparse items the difference in Recall@100 is \DCI{+0.0008}{0.0000}{0.0024}, which is insufficient evidence.
+\item B$^{\ast}$, which looked promising for sparse items on Test 1 (\V{+0.0047}), yields \DCI{-0.0005}{-0.0032}{0.0022} on Test 2. The sparse gain is not reproduced, although overall NDCG@10 is still above that of A.
+\item Adapting $\beta$ to user activity is no better than a single $\beta$. B-adapt lowers Recall@100 by \V{0.0018} relative to B-new, a significant loss.
+\end{itemize}
+
+\section{RQ3: contribution of aspects}
+The aspect-matching score $S_{\mathrm{Asp}}$ does not improve LightGCN: D does not differ significantly from A in NDCG@10, Recall@100 or on sparse items. The full system E beats A on Test 1, \DCI{+0.0003}{0.0001}{0.0005}, but does not beat B. In other words, the gain of E comes from PPR. On Test 2, E-new is actually worse than B-new, \DCI{-0.0011}{-0.0018}{-0.0005}. That comparison mixes two changes, since E-new uses $\beta=\V{0.1}$ and B-new $\beta=\V{0.3}$. With $\beta=\V{0.1}$ in both (E-new versus B, supplementary analysis), the difference is \DCI{-0.0007}{-0.0013}{-0.0002}, still negative. Aspects therefore harm the top of the list on Test 2.
+
+As for personalization, D beats the control D$'$ in Recall@100 on Test 1, \DCI{+0.0010}{0.0001}{0.0019}, but not in NDCG@10 or on sparse items. On Test 2 the corresponding pair, D-new and Q-new, gives \DCI{+0.0008}{-0.0008}{0.0028}, so the effect is not reproduced. There is no stable evidence that knowing which aspects a user cares about is better than knowing only that an item is praised.
+
+On sparse items C does not beat B, D does not beat A, and the difference in Recall@100 between E and A is \DCI{+0.0005}{0.0000}{0.0011}, not significant. \textbf{H3, H4 and H6 are not supported.}
+
+Three causes are plausible. First, 11 aspects are too coarse to tell tens of thousands of accessories apart: two cases praised for protection look almost the same. Second, a sparse item has at most 5 reviews, so $s_i(a)$ rests on very little evidence and is further shrunk towards 0 by $k$. Third, opinion-mining errors propagate straight into the profiles. On LightGCN the weight $\gamma$ is always selected at the lower edge of the grid, \V{0.1}, which suggests that validation does not favour a stronger signal either. The present experiments cannot separate the three causes.
+
+\section{Trade-off between the two groups}
+\input{floats/fig_beta.tex}
+
+Figure~\ref{fig:beta} shows that on validation, increasing $\beta$ steadily raises the sparse Recall@100 of LightGCN from \V{0.0047} to \V{0.0134}, whereas overall NDCG@10 stays flat up to $\beta=\V{0.3}$ and then falls from \V{0.0088} to \V{0.0061}. LightCCF follows the same pattern from a higher starting point on both axes. No value of $\beta$ is optimal for both goals. Favouring items with few interactions is thus a choice with a cost, not a free benefit of the model.
+
+On Test 1, the supplementary analysis of B$^{\ast}$ ($\beta=1$) shows a gain in sparse Recall@100 of \DCI{+0.0047}{0.0029}{0.0066} without a loss in overall NDCG@10. E$^{\ast}$ is below B$^{\ast}$ on sparse items, \DCI{-0.0015}{-0.0025}{-0.0005}, so aspects do not help even when parameters are chosen for the sparse group. As noted above, the sparse gain of B$^{\ast}$ is not reproduced on Test 2. E$^{\ast}$ was not on the list of configurations scored on Test 2.
+
+\section{RQ4: quality of opinion mining and explanations}
+\input{floats/tab_opinion.tex}
+
+The rules are evaluated on two labelled sets that were not used to write them (Table~\ref{tab:opinion}). Aspect-detection F1 is \V{0.65} (CI \CIb{0.57}{0.72}) in round 1 and \V{0.61} (CI \CIb{0.54}{0.68}) on 60 new reviews in round 2. The difference of \V{-0.04} has a CI of \CIb{-0.13}{0.07}, so the two results are consistent. F1 drops to \V{0.39} and \V{0.35} when the sentiment must also be right. On the Nokia 6610 data of Hu and Liu, detection F1 is \V{0.63}. That set was scored with an earlier version of the rules and has only two sentiment classes, so its sentiment macro-F1 is not directly comparable.
+
+Recall exceeds precision on both sets, contrary to our expectation. \textbf{H5 is rejected.} The 118 errors on the round 1 test set comprise 52 spurious detections, 34 misses and 32 wrong sentiments. The lexicon catches most aspect mentions, but it also catches words that merely describe the product without judging it. Round 2 has the same profile, with 56, 45 and 34 errors, and Display and Camera account for 21 of the 56 spurious detections. Figure~\ref{fig:aspect} shows how uneven quality is across aspects: Battery reaches \V{0.83} in both rounds while Camera stays at 0, although the weakest aspects have very few labels.
+
+\input{floats/fig_aspect.tex}
+
+Agreement on aspect detection gives a kappa of \V{0.85} on 35 doubly labelled reviews from the round 1 test set and \V{0.76} on 30 reviews in round 2. In round 2 the second annotator was an AI assistant, so this value should be taken only as a check on the clarity of the labelling guidelines, not as the equivalent of agreement between two people.
+
+\input{floats/tab_explain.tex}
+
+For the explanations, two people independently judged 30 recommendations of configuration E (Table~\ref{tab:explain}). On average \pct{71.7} of the explanations meet both criteria, with a margin of about 16 percentage points owing to the small sample, and a kappa of \V{0.75}. Compatibility/fit accounts for 9 of the 30 cases and is right in only \pct{44.4} of them, compared with \pct{83.3} for the other aspects, because sentences such as ``fits my phone'' often merely confirm the phone model rather than express praise. Aspects, then, do not improve the ranking but do supply verifiable explanations in most cases. This result concerns the correctness of explanations, not their effect on users.
+
+\section{RQ5: a stronger backbone}
+Adding PPR to LightCCF (LCCF-B) raises NDCG@10 by \DCI{0.0005}{0.0002}{0.0010}, about \pct{6}, and gives the highest value on Test 2, \V{0.0093}. The gain is smaller than on LightGCN: the difference-in-differences is \DCI{-0.0010}{-0.0018}{-0.0001} for NDCG@10 and \DCI{-0.0039}{-0.0070}{-0.0010} for Recall@100. One reading is that the contrastive loss of LightCCF already captures part of the neighbourhood information that PPR provides. \textbf{Prediction P1 is consistent with the data.}
+
+Adding aspects (LCCF-E) makes no significant difference to LCCF-B, and E-new is worse than B-new as reported above. \textbf{Prediction P2 is consistent with the data.} The difference-in-differences for aspects is \V{+0.0009} and significant, but it only reflects that aspects do more harm to LightGCN, not that they help LightCCF.
+
+Notably, B-new does not overtake LightCCF alone. The difference in NDCG@10 is \DCI{-0.0010}{-0.0027}{0.0006}, which is inconclusive, while Recall@100 is lower by \V{0.0099}, which is significant. On these data, moving to a better backbone pays off at least as much as adding PPR to LightGCN, and doing both gives the highest NDCG@10.
+
+\section{Summary of the hypotheses}
+\input{floats/tab_hypotheses.tex}
+
+Table~\ref{tab:hypotheses} collects the verdicts. The overall picture agrees across the two test sets: the structure of the user--item graph adds signal to a model that learns embeddings, whereas aspects at the present level of detail do not. None of the hypotheses that placed their hopes in aspects holds up, and we report this as it stands instead of adjusting the system to the test sets.
+
+\chapter{Limitations and conclusion}
+\label{ch:conclusion}
+
 \section{Limitations}
-\HUSTPlaceholder{limitations and future work}
+\begin{itemize}
+\item \textbf{Little signal on sparse items.} Top-10 hits number only 0 to 12, so many sparse-group comparisons lack power. ``Not significant'' here does not mean ``no effect''.
+\item \textbf{Representativeness.} Only one category is covered and only users with at least 5 interactions are kept. This condition is counted over the whole window, including the validation and Test 1 periods, so the choice of users relies on future information. This affects absolute values, while the configurations are compared on the same users.
+\item \textbf{Test 2 is small and differs from Test 1.} It has only \V{3206} users and comes from a month with incomplete collection. The backbones scored on it were trained with a single seed.
+\item \textbf{Coarse grids.} The parameters $\gamma$, $\tau$ and $\alpha$ were selected at the edge of their grids. LightCCF might improve with a wider grid, and a value $\gamma<\V{0.1}$ might do better.
+\item \textbf{Multiple comparisons.} The confidence intervals are uncorrected, so a few borderline results may be due to chance.
+\item \textbf{Small labelled samples.} Opinion mining and explanations are judged on a few dozen cases, with one annotator's labels as the reference. Reviews were sampled in strata by star rating and so do not follow the real distribution.
+\end{itemize}
 
-\chapter{Demo}
-\section{Interface and Workflow}
-\HUSTPlaceholder{demo workflow and screenshots}
-\section{Recommendation Examples}
-\HUSTPlaceholder{input, recommendations, and explanations}
+\section{Conclusion}
+We built AspectRec, a system that fuses LightGCN, Personalized PageRank and aspect profiles from opinion mining, and measured the contribution of each component separately on temporally split data. The most robust finding is that PPR on the user--item graph improves LightGCN on both test sets and still helps LightCCF, though less. Aspects, by contrast, do not reliably improve the ranking, even when personalized. The role the evidence supports for them at present is to provide explanations that point back to review sentences.
 
-\chapter{Contributions}
-\begin{center}
-  \begin{tabular}{|p{3cm}|p{10cm}|}
-    \hline
-    \textbf{Team member} & \textbf{Responsibilities and contributions} \\
-    \hline
-    Linh & \HUSTPlaceholder{update from the task tracker} \\
-    \hline
-    Trang & \HUSTPlaceholder{update from the task tracker} \\
-    \hline
-    Sơn & \HUSTPlaceholder{update from the task tracker} \\
-    \hline
-    Dương & \HUSTPlaceholder{update from the task tracker} \\
-    \hline
-    Long & \HUSTPlaceholder{update from the task tracker} \\
-    \hline
-  \end{tabular}
-\end{center}
+The problem of items with few interactions remains open. PPR and LightCCF move sparse items up the list, but rarely into the top 10, and favouring this group by increasing the PPR weight costs overall quality. Three next steps follow directly from the limitations. The first is to use finer aspects or semantic representations of reviews and product descriptions, which would also open a way to unseen items. The second is to replace the rules with an extraction model of higher precision and test whether opinion-mining errors are the bottleneck. The third is to repeat the experiments on other categories, with a longer evaluation period that yields enough hits on sparse items.
 
-\begin{thebibliography}{99}
-  \bibitem{references}
-  \HUSTPlaceholder{add complete references using the agreed citation style}
-\end{thebibliography}
+\renewcommand{\bibname}{References}
+\phantomsection\addcontentsline{toc}{chapter}{References}
+{\footnotesize\setstretch{1.0}\bibliographystyle{unsrtnat}\bibliography{references}}
+
+\appendix
+\renewcommand{\thechapter}{\Alph{chapter}}
+\chapter{Detailed results}
+\label{app:detail}
+
+\section{Objectives of the additional backbones}
+The loss of LightCCF adds to BPR a contrastive term weighted by $\alpha$. For each pair $(u,i)$ in the training batch,
+\begin{equation}
+\mathcal L_{\mathrm{NA}}=-\log\frac{\exp(\mathbf e_u^{\top}\mathbf e_i/\tau)}{\sum_{i'}\exp(\mathbf e_u^{\top}\mathbf e_{i'}/\tau)+\sum_{u'}\exp(\mathbf e_u^{\top}\mathbf e_{u'}/\tau)},
+\label{eq:na}
+\end{equation}
+where $\tau$ is the temperature, $i'$ and $u'$ range over the items and users in the batch, and the vectors are normalized. CAGED replaces the fixed edge weights in Equation~\eqref{eq:lightgcn} by weights estimated with a conditional variational autoencoder. $\varepsilon$ is the update rate of the weights and $\beta_{\mathrm{KL}}$ the weight of the KL term. In our implementation the graph is updated whenever validation NDCG@10 improves.
+
+\section{Confidence intervals of the comparisons}
+The tables below give all differences and bootstrap intervals used in Chapter~\ref{ch:results}. An entry of the form \V{0.0000} \CIb{0.0000}{0.0000} means that the two configurations give the same result for nearly every user, after rounding.
+
+\input{floats/tab_boot_t1.tex}
+\input{floats/tab_boot_t2.tex}
+\input{floats/tab_boot_sup.tex}
+
+\section{Variation across seeds}
+Table~\ref{tab:seed} shows that NDCG@10 is stable across initializations, while sparse Recall@100 varies more, with a standard deviation of 3\% to 22\% of the mean. On Test 1 the ordering of A, B and B$^{\ast}$ is preserved when averaging over 3 seeds.
+
+\enlargethispage{2\baselineskip}
+\input{floats/tab_seed.tex}
 
 \end{document}

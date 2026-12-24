@@ -1,0 +1,31 @@
+\begin{table}[tb]
+\centering\small
+\caption{\LANG{Các cấu hình so sánh và tham số được chọn trên validation. Dấu -- là thành phần không dùng.}%
+{Compared configurations and the parameters selected on validation. A dash marks an unused component.}}
+\label{tab:configs}
+\begin{tabularx}{\textwidth}{@{}llYcccc@{}}
+\toprule
+\LANG{Mô hình nền}{Backbone} & \LANG{Cấu hình}{Config.} & \LANG{Thành phần cộng thêm}{Added components} & $\beta$ & $\gamma$ & $\lambda$ & $k$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{\LANG{Đợt 1 (chấm trên Test 1)}{Round 1 (scored on Test 1)}}} \\
+LightGCN & A & \LANG{không}{none} & -- & -- & -- & -- \\
+ & B & PPR & \V{0.1} & -- & 0 & -- \\
+ & C & \LANG{PPR có nút khía cạnh}{PPR with aspect nodes} & \V{0.1} & -- & \V{0.1} & -- \\
+ & D & $S_{\mathrm{Asp}}$ & -- & \V{0.1} & -- & 1 \\
+ & D$'$ & \LANG{$Q(i)$, đối chứng không cá nhân hóa}{$Q(i)$, non-personalized control} & -- & \V{0.1} & -- & 3 \\
+ & E & \LANG{PPR có nút khía cạnh và $S_{\mathrm{Asp}}$ (hệ thống đề xuất)}{PPR with aspect nodes and $S_{\mathrm{Asp}}$ (proposed system)} & \V{0.1} & \V{0.1} & \V{0.1} & 1 \\
+ & B$^{\ast}$, E$^{\ast}$ & \LANG{như B, E; $\beta$ chọn theo NDCG@10 nhóm thưa}{as B, E; $\beta$ chosen by sparse-group NDCG@10} & 1 & \LANG{--/\V{0.1}}{--/\V{0.1}} & 0/\V{0.1} & --/1 \\
+\midrule
+\multicolumn{7}{@{}l}{\textit{\LANG{Đợt 2 (chấm trên Test 2)}{Round 2 (scored on Test 2)}}} \\
+LightGCN & B-new & PPR & \V{0.3} & -- & 0 & -- \\
+ & B-adapt & \LANG{PPR, $\beta$ theo số tương tác của người dùng}{PPR, $\beta$ by user activity} & 0/\V{0.1}/\V{0.3} & -- & 0 & -- \\
+ & D-new & $S_{\mathrm{Asp}}$ & -- & \V{0.1} & -- & 3 \\
+ & Q-new & \LANG{$Q(i)$, đối chứng}{$Q(i)$, control} & -- & \V{0.1} & -- & 3 \\
+ & E-new & \LANG{PPR có nút khía cạnh và $S_{\mathrm{Asp}}$}{PPR with aspect nodes and $S_{\mathrm{Asp}}$} & \V{0.1} & \V{0.1} & \V{0.1} & 1 \\
+LightCCF & LCCF-B & PPR & \V{0.1} & -- & 0 & -- \\
+ & LCCF-D & $S_{\mathrm{Asp}}$ & -- & \V{0.3} & -- & 1 \\
+ & LCCF-Q & \LANG{$Q(i)$, đối chứng}{$Q(i)$, control} & -- & \V{0.1} & -- & 1 \\
+ & LCCF-E & \LANG{PPR có nút khía cạnh và $S_{\mathrm{Asp}}$}{PPR with aspect nodes and $S_{\mathrm{Asp}}$} & \V{0.1} & \V{0.1} & \V{0.1} & 1 \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{\LANG{Chênh lệch [KTC 95\%] trên Test 1. Chữ đậm: khoảng không chứa 0 (xét trước khi làm tròn).}{Differences [95\% CI] on Test 1. Bold: interval excludes 0 (judged before rounding).}}
+\label{tab:boot-t1}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\LANG{Cặp so sánh}{Comparison} & NDCG@10, \LANG{toàn bộ}{all} & Recall@100, \LANG{toàn bộ}{all} & Recall@100, \LANG{thưa}{sparse} \\
+\midrule
+\tabinput{generated/tab_boot_t1.tex}
+\midrule
+\multicolumn{4}{@{}l}{\textit{\supplementaryRow}} \\
+\tabinput{generated/tab_boot_t1x.tex}
+\bottomrule
+\end{tabular}
+\end{table}

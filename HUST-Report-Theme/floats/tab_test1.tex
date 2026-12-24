@@ -1,0 +1,15 @@
+\begin{table}[tb]
+\centering\small
+\caption{\LANG{Kết quả trên Test 1 (\V{11650} người dùng). R@$K$: Recall@$K$. Trúng: số lượt mua sản phẩm thưa nằm trong top-10, trên tổng \V{6590}. Hạng TV: trung vị thứ hạng của sản phẩm thưa đúng xếp cao nhất.}{Results on Test 1 (\V{11650} users). R@$K$: Recall@$K$. Hits: sparse purchases placed in the top 10, out of \V{6590}. Med. rank: median rank of the best-placed correct sparse item.}}
+\label{tab:test1}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccccccr@{}}
+\toprule
+ & \multicolumn{3}{c}{\LANG{Toàn bộ}{All}} & \LANG{Dày}{Dense} & \multicolumn{3}{c@{}}{\LANG{Thưa}{Sparse}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-5}\cmidrule(l){6-8}
+\LANG{Cấu hình}{Configuration} & NDCG@10 & R@20 & R@100 & NDCG@10 & R@100 & \LANG{Trúng}{Hits} & \LANG{Hạng TV}{Med. rank} \\
+\midrule
+\tabinput{generated/tab_test1.tex}
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,103 +1,364 @@
 \documentclass[12pt,a4paper,oneside]{report}
 \usepackage[vietnamese]{hustreport}
+\usepackage{aspectrec-report}
 
-\title{Hệ thống gợi ý sản phẩm ít tương tác}
+\title{AspectRec: Gợi ý sản phẩm ít tương tác}
 \reportsubtitle{Kết hợp LightGCN, Personalized PageRank và Opinion Mining}
 \reportcourse{BÁO CÁO WEB MINING}
 \reportadvisor{\HUSTPlaceholder{họ tên và học hàm/học vị}}
 \reportgroup{Nhóm 7}
-\reportmembers{\textnormal{[Tên thành viên 1] -- [Mã số sinh viên 1]}\\
-  \textnormal{[Tên thành viên 2] -- [Mã số sinh viên 2]}\\
-  \textnormal{[Tên thành viên 3] -- [Mã số sinh viên 3]}\\
-  \textnormal{[Tên thành viên 4] -- [Mã số sinh viên 4]}\\
-  \textnormal{[Tên thành viên 5] -- [Mã số sinh viên 5]}}
+\reportmembers{Nguyễn Đình Tuấn Long -- 20262104M\\
+  Nguyễn Thị Nhã Linh -- 20261262M\\
+  Nguyễn Minh Dương -- 20262106M\\
+  Đào Mai Sơn -- 20262113M\\
+  Nguyễn Lương Quỳnh Trang -- 20252761M}
 \reportlocation{Hà Nội}
 \date{Tháng 12 năm 2026}
 \hypersetup{
-  pdftitle={Hệ thống gợi ý sản phẩm ít tương tác},
-  pdfauthor={Nhóm AspectRec}
+  pdftitle={AspectRec: Gợi ý sản phẩm ít tương tác},
+  pdfauthor={Nhóm 7}
 }
 
 \begin{document}
-
-\hypersetup{pageanchor=false}
 \HUSTReportCover
-\clearpage
-\hypersetup{pageanchor=true}
+\setstretch{1.08}
 
-\pagenumbering{Roman}
+\pagenumbering{roman}
 \chapter*{Tóm tắt}
-\addcontentsline{toc}{chapter}{Tóm tắt}
-\HUSTPlaceholder{tóm tắt bài toán, phương pháp, kết quả chính và kết luận}
-\tableofcontents
+Phần lớn sản phẩm trên sàn thương mại điện tử có rất ít lượt mua, nên các mô hình gợi ý chỉ học từ tương tác hầu như không đưa được chúng tới người dùng. Báo cáo này nghiên cứu việc bổ sung hai nguồn thông tin cho một mô hình lọc cộng tác trên đồ thị: Personalized PageRank (PPR) trên đồ thị người dùng--sản phẩm--khía cạnh, và hồ sơ khía cạnh rút từ nội dung review bằng Opinion Mining dựa trên từ điển. Hệ thống AspectRec gộp ba điểm số sau huấn luyện và được đánh giá trên danh mục Cell Phones \& Accessories của Amazon Reviews 2023, với \V{42939} người dùng, \V{87521} sản phẩm và \V{327916} tương tác. Dữ liệu được chia theo thời gian, xếp hạng trên toàn bộ danh mục và có hai tập test nối tiếp nhau. Tập test thứ hai chỉ được chạy một lần sau khi đã chốt thiết kế.
 
+PPR trên đồ thị người dùng--sản phẩm cải thiện LightGCN ở cả hai tập test: NDCG@10 tăng \V{0.0004} trên tập thứ nhất (khoảng tin cậy 95\% từ \V{0.0001} đến \V{0.0006}) và \V{0.0015} trên tập thứ hai (từ \V{0.0006} đến \V{0.0024}). Thông tin khía cạnh không mang lại cải thiện ổn định, dù đi qua đồ thị hay qua điểm khớp sở thích. Với sản phẩm có từ 1 đến 5 tương tác, mọi cấu hình vẫn rất yếu và mức tăng quan sát được trên tập test thứ nhất không lặp lại rõ ràng trên tập thứ hai. Bộ Opinion Mining đạt F1 phát hiện khía cạnh \V{0.65} và \V{0.61} trên hai tập review gán nhãn độc lập. Đóng góp chính của báo cáo là một quy trình đánh giá tách riêng từng thành phần, có đối chứng không cá nhân hóa và kiểm tra lại trên dữ liệu mới, qua đó chỉ ra thành phần nào có ích và thành phần nào không.
+
+\medskip
+\noindent\textbf{Từ khóa:} hệ thống gợi ý; sản phẩm ít tương tác; LightGCN; Personalized PageRank; Opinion Mining; hồ sơ khía cạnh; đánh giá theo thời gian.
+
+\tableofcontents
 \clearpage
 \pagenumbering{arabic}
 
-\chapter{Bài toán}
-\section{Phát biểu bài toán}
-\HUSTPlaceholder{nội dung từ bao\_cao/01\_bai\_toan.md}
-\section{Dữ liệu và phạm vi}
-\HUSTPlaceholder{nguồn dữ liệu, tiền xử lý, chia tập và câu hỏi nghiên cứu}
+\chapter{Giới thiệu}
+\label{ch:intro}
 
-\chapter{Motivation}
-\section{Thách thức của sản phẩm ít tương tác}
-\HUSTPlaceholder{động lực và khoảng trống nghiên cứu}
-\section{Mục tiêu và giả thuyết}
-\HUSTPlaceholder{mục tiêu, đóng góp và các giả thuyết}
+\section{Bối cảnh và bài toán}
+Lọc cộng tác suy ra sở thích từ lịch sử tương tác: hai người từng mua những món giống nhau được xem là có gu gần nhau. Cách làm này hiệu quả khi mỗi sản phẩm có đủ lượt mua, nhưng danh mục thương mại điện tử có dạng đuôi dài. Trong dữ liệu dùng ở báo cáo này, khoảng \pct{85} sản phẩm có không quá 5 tương tác. Vector biểu diễn của chúng được học từ rất ít tín hiệu, vì vậy điểm số thường thua các sản phẩm phổ biến~\cite{park2008longtail,yin2012longtail}.
 
-\chapter{Baseline}
-\section{Các mô hình đối chứng}
-\HUSTPlaceholder{Popularity, BPR-MF và LightGCN}
-\section{Thiết lập và kết quả baseline}
-\HUSTPlaceholder{thiết lập, bảng kết quả và nguồn số liệu trong results/}
+Những sản phẩm này vẫn có một nguồn thông tin khác. Một review như ``the case fits well but the magnet is weak'' cho biết sản phẩm được khen ở độ vừa vặn và bị chê ở độ bám, điều mà bản thân lượt mua không thể hiện. Nếu biết người dùng thường quan tâm đến độ bám, hệ thống có thêm căn cứ để xếp hạng, đồng thời có câu trích dẫn để giải thích gợi ý.
 
-\chapter{Phương pháp đề xuất}
-\section{Tổng quan AspectRec}
-\HUSTPlaceholder{sơ đồ kiến trúc và luồng xử lý}
-\section{Opinion Mining và hồ sơ khía cạnh}
-\HUSTPlaceholder{11 khía cạnh, luật trích xuất và cách dựng hồ sơ}
-\section{Personalized PageRank và gộp điểm}
-\HUSTPlaceholder{đồ thị, công thức điểm, tham số và cách chọn}
+Bài toán được phát biểu như sau. Cho tập người dùng $U$, tập sản phẩm $I$, các tương tác và review có dấu thời gian trước mốc $t$, hãy xếp hạng toàn bộ sản phẩm mà người dùng $u$ chưa từng tương tác sao cho những sản phẩm $u$ mua sau mốc $t$ nằm ở vị trí cao. Một sản phẩm thuộc \emph{nhóm thưa} nếu có từ 1 đến 5 tương tác trước mốc $t$, và thuộc \emph{nhóm dày} nếu có trên 5. Sản phẩm chưa có tương tác nào thuộc nhóm \emph{chưa xuất hiện}. Hệ thống không thể gợi ý chúng nhưng chúng vẫn được tính vào mẫu số của độ phủ.
+
+\section{Câu hỏi nghiên cứu và giả thuyết}
+\label{sec:rq}
+Mục tiêu là đo phần đóng góp riêng của đồ thị và của khía cạnh, đặc biệt ở nhóm thưa. Năm câu hỏi nghiên cứu (RQ) được đặt ra:
+\begin{description}[leftmargin=1.25cm,labelwidth=1.05cm,font=\bfseries]
+\item[RQ1] Các mô hình chỉ dùng tương tác hoạt động thế nào ở nhóm thưa so với nhóm dày?
+\item[RQ2] PPR trên đồ thị có cải thiện LightGCN không, và nút khía cạnh có giúp thêm không?
+\item[RQ3] Việc khớp sở thích khía cạnh của từng người có tốt hơn việc chỉ cộng điểm chất lượng chung của sản phẩm không?
+\item[RQ4] Opinion Mining dựa trên từ điển chính xác đến đâu trên review thật?
+\item[RQ5] Khi thay LightGCN bằng một mô hình nền mạnh hơn, đồ thị và khía cạnh còn giúp ích không?
+\end{description}
+
+Sáu giả thuyết được ghi lại trước khi xem kết quả test. H1: các baseline kém hẳn ở nhóm thưa. H2: PPR trên đồ thị người dùng--sản phẩm chỉ cải thiện ít so với LightGCN. H3: thông tin khía cạnh giúp nhóm thưa nhiều hơn nhóm dày. H4: hệ thống đầy đủ tốt nhất ở nhóm thưa và ngang LightGCN ở nhóm dày. H5: Opinion Mining bằng từ điển có precision cao hơn recall. H6: khớp sở thích khía cạnh tốt hơn chất lượng chung ở nhóm thưa. Trước lần chấm trên tập test thứ hai, chúng tôi ghi thêm hai dự đoán cho RQ5. P1: PPR giúp LightCCF ít hơn giúp LightGCN. P2: khía cạnh không giúp ở cả hai mô hình nền.
+
+\section{Phạm vi và đóng góp}
+Nghiên cứu giới hạn ở một danh mục sản phẩm, review tiếng Anh, đánh giá ngoại tuyến và người dùng có từ 5 tương tác trở lên. Ba đóng góp là:
+\begin{enumerate}
+\item một hệ thống gợi ý gộp LightGCN, PPR và Opinion Mining, trong đó hai thành phần sau tất định và cho phép truy ngược mỗi điểm khía cạnh về câu review cụ thể;
+\item một thiết kế thí nghiệm tách từng thành phần, có cấu hình đối chứng dùng chất lượng chung thay cho sở thích cá nhân, kèm khoảng tin cậy bootstrap và phân tích riêng theo nhóm thưa, dày;
+\item một lần kiểm tra lại trên tập test thứ hai với danh sách so sánh chốt trước, cho thấy lợi ích của PPR lặp lại còn lợi ích của khía cạnh thì không.
+\end{enumerate}
+
+\chapter{Cơ sở lý thuyết và công trình liên quan}
+\label{ch:related}
+
+\section{Lọc cộng tác và các mô hình trên đồ thị}
+Phân rã ma trận biểu diễn người dùng và sản phẩm bằng các vector ẩn và dự đoán sở thích qua tích vô hướng~\cite{koren2009matrix}. Với dữ liệu ngầm định như lượt mua, BPR tối ưu trực tiếp thứ tự: sản phẩm đã mua phải có điểm cao hơn sản phẩm chưa mua~\cite{rendle2009bpr}. NGCF đưa cấu trúc đồ thị người dùng--sản phẩm vào quá trình học vector~\cite{wang2019ngcf}. LightGCN~\cite{he2020lightgcn} lược bỏ biến đổi tuyến tính và hàm kích hoạt, chỉ giữ phép lan truyền lân cận:
+\begin{equation}
+\mathbf e_u^{(l+1)}=\sum_{i\in N(u)}\frac{\mathbf e_i^{(l)}}{\sqrt{|N(u)||N(i)|}},\qquad
+S_{\mathrm{CF}}(u,i)=\bar{\mathbf e}_u^{\top}\bar{\mathbf e}_i,
+\label{eq:lightgcn}
+\end{equation}
+với $\bar{\mathbf e}$ là trung bình các lớp và phép lan truyền ở phía sản phẩm hoàn toàn tương tự. Đơn giản và mạnh, LightGCN là mô hình nền chính của báo cáo.
+
+Học tương phản là hướng phát triển tiếp theo. SGL tạo các góc nhìn nhiễu của đồ thị để làm giàu tín hiệu học~\cite{wu2021sgl}. LightCCF~\cite{zhang2025lightccf} dùng một hàm mất mát tương phản kéo người dùng lại gần các sản phẩm họ đã mua và đẩy xa những người dùng, sản phẩm khác, nhờ đó thu được tác dụng của việc gộp lân cận ngay trong hàm mục tiêu. CAGED~\cite{que2025caged} nhắm vào thiên lệch phổ biến bằng cách ước lượng lại trọng số cạnh khi gộp thông tin trên đồ thị. Hai mô hình năm 2025 này cho phép kiểm tra xem kết luận rút ra với LightGCN có còn đúng khi mô hình nền mạnh hơn hay không.
+
+\section{PageRank cá nhân hóa trong gợi ý}
+PageRank xếp hạng nút theo phân phối dừng của một bước đi ngẫu nhiên~\cite{page1999pagerank}. Nếu bước nhảy chỉ quay về một tập nút chọn trước, thứ hạng trở nên phụ thuộc ngữ cảnh~\cite{haveliwala2002topic}. Khi tập đó là một người dùng, ta có Personalized PageRank. Bước đi ngẫu nhiên từng được dùng để cân bằng độ chính xác và độ đa dạng của gợi ý ở vùng đuôi dài~\cite{yin2012longtail,christoffel2015blockbusters}. Phương pháp này không cần huấn luyện và có thể đi tới một sản phẩm chỉ có một lượt mua, miễn là sản phẩm đó nối với lịch sử của người dùng qua một đường ngắn.
+
+\section{Khai phá quan điểm theo khía cạnh}
+Khai phá quan điểm theo khía cạnh xác định review nói về thuộc tính nào và với thái độ gì. Hu và Liu~\cite{hu2004mining} trích đặc trưng sản phẩm từ các cụm danh từ hay gặp rồi gán cực tính bằng từ điển từ khen, chê. Ding và cộng sự~\cite{ding2008holistic} cho từ quan điểm ở gần khía cạnh trọng số lớn hơn, đồng thời xử lý phủ định và từ có cực tính phụ thuộc ngữ cảnh. Cách tiếp cận từ điển không cần dữ liệu huấn luyện và dễ kiểm tra từng quyết định, nhưng độ phủ bị giới hạn bởi từ điển và khó xử lý ý khen, chê ngầm~\cite{liu2012sentiment}.
+
+\section{Kết hợp review, đồ thị và lời giải thích}
+TriRank~\cite{he2015trirank} mở rộng đồ thị hai phía thành đồ thị ba phía người dùng--sản phẩm--khía cạnh rồi xếp hạng trên đồ thị đó. EFM~\cite{zhang2014efm} đưa mức quan tâm và chất lượng theo khía cạnh vào phân rã ma trận để sinh gợi ý có giải thích. Lời giải thích giúp người dùng hiểu và đánh giá gợi ý, nhưng một giải thích thuyết phục không đồng nghĩa với gợi ý chính xác~\cite{zhang2020explainable}. AspectRec kế thừa ý tưởng đồ thị ba phía và hồ sơ khía cạnh, nhưng giữ các thành phần tách rời và gộp ở mức điểm số theo kiểu lai có trọng số~\cite{burke2002hybrid}. Nhờ vậy có thể bật, tắt từng thành phần và đo đóng góp của nó.
+
+\chapter{Dữ liệu và phân tích khám phá}
+\label{ch:data}
+
+\section{Nguồn dữ liệu và tiền xử lý}
+Dữ liệu lấy từ danh mục Cell Phones \& Accessories của Amazon Reviews 2023~\cite{hou2024bridging}. Mỗi bản ghi gồm người dùng, sản phẩm, số sao, tiêu đề, nội dung review và thời điểm. Một review được xem là một tương tác, không phân biệt số sao, vì bài toán là dự đoán người dùng sẽ chọn sản phẩm nào. Các biến thể về màu sắc hay kích cỡ được gộp theo mã sản phẩm cha.
+
+Quy trình xử lý gồm ba bước. Thứ nhất, với mỗi cặp người dùng--sản phẩm chỉ giữ tương tác sớm nhất. Thứ hai, giữ các tương tác từ 1/10/2021 đến 31/3/2023. Số review mỗi tháng sau tháng 3/2023 giảm mạnh do dữ liệu được thu thập chưa đủ, nên các tháng đó không được đưa vào cửa sổ chính. Thứ ba, giữ những người dùng có ít nhất 5 tương tác trong cửa sổ. Không lọc theo sản phẩm, vì lọc như vậy sẽ xóa chính nhóm cần nghiên cứu. Kết quả là \V{327916} tương tác giữa \V{42939} người dùng và \V{87521} sản phẩm, tức mật độ khoảng $\V{8.7}\times10^{-5}$.
+
+\section{Chia tập theo thời gian}
+Các tương tác được chia theo thời gian toàn cục với tỷ lệ 80/10/10. Cách chia này tránh rò rỉ từ tương lai mà cách chia ngẫu nhiên hoặc giữ lại món cuối cùng của từng người có thể gây ra~\cite{ji2023leakage}. Ba tập đánh giá có vai trò khác nhau (Bảng~\ref{tab:data}):
+\begin{itemize}
+\item \textbf{Validation} dùng để chọn mọi siêu tham số.
+\item \textbf{Test 1} dùng để chấm các cấu hình của đợt thí nghiệm thứ nhất.
+\item \textbf{Test 2} là tháng 4/2023, nằm ngoài cửa sổ chính, dùng để kiểm tra lại các kết luận sau khi đã thấy Test 1. Tập này chỉ gồm người dùng và sản phẩm đã có trong cửa sổ chính.
+\end{itemize}
+Trước mỗi lần đánh giá, mô hình, hồ sơ khía cạnh, đồ thị và nhóm thưa/dày đều được dựng lại từ toàn bộ dữ liệu trước mốc bắt đầu của tập đó. Người dùng chưa có tương tác nào trong dữ liệu học bị bỏ qua: 764 người ở validation, 551 người ở Test 1 và không có ai ở Test 2.
+
+\input{floats/tab_data.tex}
+
+\section{Đặc điểm của dữ liệu}
+\label{sec:eda}
+Hình~\ref{fig:eda-groups} đặt cạnh nhau cơ cấu của danh mục và cơ cấu của lượt mua cần đoán. Nhóm thưa chiếm từ \pct{85.0} đến \pct{86.8} số sản phẩm nhưng chỉ nhận từ \pct{20.9} đến \pct{22.8} số lượt mua trong giai đoạn đánh giá. Trong khi đó, khoảng \pct{15} sản phẩm dày nhận gần một nửa số lượt mua. Một mô hình chỉ gợi ý hàng phổ biến vì vậy vẫn có thể đạt điểm chung chấp nhận được trong khi bỏ qua phần lớn danh mục, và đây là lý do báo cáo luôn tách kết quả theo nhóm.
+
+\input{floats/fig_eda_groups.tex}
+
+Từ \pct{28.9} đến \pct{35.5} số lượt mua rơi vào sản phẩm chưa xuất hiện trong dữ liệu học. Không mô hình nào trong báo cáo có thể đoán đúng phần này. Hình~\ref{fig:eda-reach} cho thấy hệ quả ở mức người dùng: khoảng \pct{17} đến \pct{20} người được chấm chỉ mua sản phẩm chưa xuất hiện, nên luôn nhận điểm 0. Tính trung bình theo người dùng, trần của Recall là \V{0.67} trên validation, \V{0.69} trên Test 1 và \V{0.72} trên Test 2. Giá trị tuyệt đối của các độ đo ở Chương~\ref{ch:results} cần được đọc cùng với giới hạn này.
+
+\input{floats/fig_eda_reach.tex}
+
+Phân bố số lượt mua của mỗi người trong giai đoạn đánh giá lệch mạnh (Hình~\ref{fig:eda-hist}). Trên Test 1, \pct{44.5} người được chấm chỉ mua một sản phẩm, trung vị là 2 và trung bình là \V{2.51}. Test 2 ngắn hơn nên tỷ lệ này là \pct{51.5}, trung bình \V{2.31}. Với phần lớn người dùng, hệ thống phải tìm một hoặc hai sản phẩm trong hơn \V{80000} ứng viên, vì vậy NDCG@10 và Recall@20 đều nhỏ và phương sai giữa người dùng lớn.
+
+\input{floats/fig_eda_hist.tex}
+
+Về phía nội dung, khoảng \pct{95} người dùng và \pct{82} sản phẩm có ít nhất một khía cạnh được phát hiện, trung bình mỗi review chứa khoảng \V{2.1} khía cạnh. Độ phủ này đủ cao để hồ sơ khía cạnh tác động tới hầu hết gợi ý. Tuy nhiên, hồ sơ của một sản phẩm thưa được dựng từ nhiều nhất 5 review nên bản thân nó cũng nhiễu.
+
+\chapter{Phương pháp AspectRec}
+\label{ch:method}
+
+\section{Tổng quan}
+Hình~\ref{fig:arch} trình bày kiến trúc hệ thống. Từ lịch sử tương tác, LightGCN học điểm $S_{\mathrm{CF}}(u,i)$. Từ review, Opinion Mining tạo hồ sơ khía cạnh của người dùng và sản phẩm. Hồ sơ này được dùng ở hai nơi: làm nút và cạnh khía cạnh trong đồ thị để tính $S_{\mathrm{PPR}}(u,i)$, và tính điểm khớp $S_{\mathrm{Asp}}(u,i)$. Ba điểm được chuẩn hóa rồi gộp thành một thứ hạng. LightGCN dùng tương tác, PPR khai thác đường đi trên đồ thị, còn Opinion Mining khai thác nội dung. Việc gộp sau huấn luyện giữ cho ba nguồn độc lập và có thể đánh giá riêng.
+
+\input{floats/fig_architecture.tex}
+
+\section{Opinion Mining dựa trên từ điển}
+\label{sec:om}
+Mỗi review được phân tích thành các bộ ba (khía cạnh, cảm xúc, câu bằng chứng) với 11 khía cạnh ở Bảng~\ref{tab:aspects}. Danh sách khía cạnh và từ khóa được xây từ 350 cụm danh từ hay gặp nhất, ánh xạ thủ công vào các khía cạnh. Một cụm chỉ được giữ nếu không làm giảm F1 trên tập phát triển.
+
+\input{floats/tab_aspects.tex}
+
+Quy trình gồm bốn bước:
+\begin{enumerate}
+\item \emph{Tách mệnh đề} tại dấu câu và tại các liên từ đối lập (\textit{but}, \textit{however}, \textit{although}, \textit{though}). Mệnh đề nói về giao hàng hoặc người bán bị bỏ qua.
+\item \emph{Phát hiện khía cạnh} bằng từ khóa, ưu tiên cụm dài nhất. Tên loại sản phẩm không được tính; ví dụ ``screen'' trong ``screen protector'' không phải là nhận xét về màn hình.
+\item \emph{Tính điểm cảm xúc} cho khía cạnh $a$ trong mệnh đề $c$ từ các từ quan điểm nằm trong cửa sổ 5 từ quanh từ khóa:
+\begin{equation}
+o(c,a)=\sum_{j\in \mathrm{win}(a)}\frac{\mathrm{pol}(j)}{\mathrm{dist}(j,a)},\qquad \mathrm{pol}(j)\in\{-1,+1\},
+\label{eq:opinion}
+\end{equation}
+trong đó $\mathrm{pol}(j)$ lấy từ từ điển của Hu và Liu~\cite{hu2004mining} kèm một phần bổ sung cho lĩnh vực điện thoại, và bị đảo dấu nếu có từ phủ định trong 4 từ đứng trước. Trọng số nghịch đảo khoảng cách theo Ding và cộng sự~\cite{ding2008holistic}.
+\item \emph{Tổng hợp theo review}: cộng điểm qua các mệnh đề. Tổng dương là khen, tổng âm là chê, bằng 0 hoặc không có từ quan điểm là trung tính. Mệnh đề có $|o(c,a)|$ lớn nhất được lưu làm bằng chứng.
+\end{enumerate}
+Số sao không được dùng ở bất kỳ bước nào, vì một review 5 sao vẫn có thể chê một khía cạnh cụ thể.
+
+\section{Hồ sơ khía cạnh và điểm khớp}
+\label{sec:profile}
+Hồ sơ người dùng thể hiện \emph{mức quan tâm}, không phân biệt khen chê, theo dạng tf--idf:
+\begin{equation}
+w_u(a)=\frac{\mathrm{tf}_u(a)\cdot\mathrm{idf}(a)}{\sum_{a'}\mathrm{tf}_u(a')\cdot\mathrm{idf}(a')},\qquad
+\mathrm{idf}(a)=\log\frac{|U|}{|\{u: a \text{ được } u \text{ nhắc}\}|},
+\label{eq:user}
+\end{equation}
+với $\mathrm{tf}_u(a)$ là tỷ lệ review của $u$ có nhắc $a$. Phần idf giảm trọng số của những khía cạnh ai cũng nói tới. Hồ sơ sản phẩm thể hiện \emph{chất lượng được đánh giá}:
+\begin{equation}
+s_i(a)=\frac{n_i^{+}(a)-n_i^{-}(a)}{n_i^{+}(a)+n_i^{-}(a)+n_i^{0}(a)+k},
+\label{eq:item}
+\end{equation}
+trong đó $n_i^{+},n_i^{-},n_i^{0}$ là số review khen, chê và trung tính. Hằng số làm trơn $k$ kéo điểm về 0 khi sản phẩm có ít review. Điểm khớp là
+\begin{equation}
+S_{\mathrm{Asp}}(u,i)=\sum_{a} w_u(a)\,s_i(a).
+\label{eq:match}
+\end{equation}
+
+Để kiểm tra phần cá nhân hóa, chúng tôi dùng một đối chứng thay $w_u$ bằng trọng số đều: $Q(i)=\frac{1}{11}\sum_a s_i(a)$. Giá trị này giống nhau cho mọi người dùng. $Q(i)$ không thuộc hệ thống đề xuất; nó chỉ trả lời câu hỏi liệu lợi ích nếu có đến từ việc hiểu người dùng hay từ việc ưu tiên sản phẩm được khen nói chung.
+
+\section{Personalized PageRank trên đồ thị dị thể}
+\label{sec:ppr}
+Đồ thị vô hướng có ba loại nút và ba loại cạnh (Hình~\ref{fig:graph}). Cạnh người dùng--sản phẩm có trọng số 1. Cạnh người dùng--khía cạnh có trọng số $\lambda$ nhân số review của $u$ nhắc tới $a$. Cạnh sản phẩm--khía cạnh có trọng số $\lambda\, n_i^{+}(a)$, chỉ tính lượt khen, để bước đi hướng về các sản phẩm làm tốt khía cạnh đó. Gọi $A$ là ma trận kề, $D$ là ma trận đường chéo chứa bậc có trọng số, $\mathbf e_u$ là vector đơn vị tại nút $u$. Điểm PPR là kết quả của phép lặp
+\begin{equation}
+\mathbf r\leftarrow \rho\,\mathbf e_u+(1-\rho)\,A D^{-1}\mathbf r
+\label{eq:ppr}
+\end{equation}
+với xác suất quay về $\rho=\V{0.15}$ và 30 vòng lặp. $S_{\mathrm{PPR}}(u,i)$ là thành phần của $\mathbf r$ tại nút $i$. Tham số $\lambda$ điều khiển vai trò của khía cạnh: $\lambda=0$ cho đồ thị người dùng--sản phẩm thuần túy, nên so sánh $\lambda=0$ với $\lambda>0$ đo được đóng góp của nút khía cạnh.
+
+\input{floats/fig_graph.tex}
+
+\section{Gộp điểm và xếp hạng}
+Ba điểm có thang đo khác nhau nên được chuẩn hóa theo từng người dùng trên toàn danh mục, $z(S)(u,i)=(S(u,i)-\mu_u)/\sigma_u$, rồi cộng có trọng số:
+\begin{equation}
+\mathrm{score}(u,i)=z(S_{\mathrm{CF}})+\beta\,z(S_{\mathrm{PPR}})+\gamma\,z(S_{\mathrm{Asp}}).
+\label{eq:fusion}
+\end{equation}
+Các sản phẩm $u$ đã tương tác bị loại, phần còn lại được xếp theo điểm giảm dần. Khi $\beta=\gamma=0$, công thức cho đúng thứ hạng của mô hình nền. Vì phép gộp chỉ cần $S_{\mathrm{CF}}$, có thể thay LightGCN bằng LightCCF mà không đổi phần còn lại.
+
 \section{Lời giải thích}
-\HUSTPlaceholder{cách tạo và kiểm tra lời giải thích}
+Với một gợi ý $(u,i)$, hệ thống chọn khía cạnh $a^{*}=\arg\max_a w_u(a)\,s_i(a)$ trong số các khía cạnh có $s_i(a)>0$ và có câu khen làm bằng chứng, rồi hiển thị khía cạnh đó cùng câu trích từ review. Nếu không có khía cạnh nào thỏa mãn, lời giải thích nói rõ rằng gợi ý dựa trên hành vi mua. Lời giải thích mô tả điểm khớp khía cạnh, tức một phần của điểm gộp, chứ không phải toàn bộ lý do xếp hạng.
 
-\chapter{Đánh giá}
-\section{Thiết lập thực nghiệm}
-\HUSTPlaceholder{dữ liệu, chỉ số, cấu hình và quy trình đánh giá}
-\section{Kết quả và thảo luận}
-\HUSTPlaceholder{bảng, hình và kết quả có thể truy về results/}
-\section{Giới hạn}
-\HUSTPlaceholder{giới hạn và hướng phát triển}
+\chapter{Thiết lập thực nghiệm}
+\label{ch:setup}
 
-\chapter{Demo}
-\section{Giao diện và quy trình sử dụng}
-\HUSTPlaceholder{mô tả demo và chèn hình ảnh}
-\section{Ví dụ gợi ý}
-\HUSTPlaceholder{ví dụ đầu vào, kết quả gợi ý và lời giải thích}
+\section{Mô hình so sánh và cấu hình}
+Có năm baseline: Popularity (xếp theo số tương tác), BPR-MF~\cite{rendle2009bpr}, LightGCN~\cite{he2020lightgcn}, CAGED~\cite{que2025caged} và LightCCF~\cite{zhang2025lightccf}. Trên nền LightGCN, các cấu hình A đến E bật dần từng thành phần (Bảng~\ref{tab:configs}). Cặp B--A đo tác dụng của PPR, C--B đo nút khía cạnh trong đồ thị, D--A đo điểm khớp khía cạnh, D--D$'$ đo phần cá nhân hóa và E--A đo hệ thống đầy đủ.
 
-\chapter{Phân công và đóng góp}
-\begin{center}
-  \begin{tabular}{|p{3cm}|p{10cm}|}
-    \hline
-    \textbf{Thành viên} & \textbf{Công việc và đóng góp} \\
-    \hline
-    Linh & \HUSTPlaceholder{cập nhật theo bảng giao việc} \\
-    \hline
-    Trang & \HUSTPlaceholder{cập nhật theo bảng giao việc} \\
-    \hline
-    Sơn & \HUSTPlaceholder{cập nhật theo bảng giao việc} \\
-    \hline
-    Dương & \HUSTPlaceholder{cập nhật theo bảng giao việc} \\
-    \hline
-    Long & \HUSTPlaceholder{cập nhật theo bảng giao việc} \\
-    \hline
-  \end{tabular}
-\end{center}
+\input{floats/tab_configs.tex}
 
-\begin{thebibliography}{99}
-  \bibitem{references}
-  \HUSTPlaceholder{bổ sung tài liệu và chuẩn trích dẫn thống nhất}
-\end{thebibliography}
+\section{Chọn siêu tham số}
+\label{sec:select}
+Mọi tham số được chọn trên validation. Không gian tìm kiếm của mô hình nền và giá trị được chọn nằm ở Bảng~\ref{tab:params}; các mô hình được huấn luyện bằng PyTorch trên GPU Tesla T4 với bộ tối ưu Adam~\cite{kingma2015adam}.
+
+\input{floats/tab_params.tex}
+
+\textbf{Đợt 1.} Trọng số gộp được chọn trên lưới $\beta,\gamma\in\{\V{0.1};\,\V{0.3};\,\V{0.5};\,1\}$, $\lambda\in\{\V{0.1};\,\V{0.3};\,\V{0.5}\}$, $k\in\{1,3\}$, tổng cộng 137 tổ hợp, theo NDCG@10 toàn bộ người dùng. Hai cấu hình B$^{\ast}$ và E$^{\ast}$ được chọn cũng trên validation nhưng theo NDCG@10 của nhóm thưa. Việc phân tích chúng được quyết định sau khi đã xem kết quả Test 1, nên chúng được trình bày như phân tích bổ sung.
+
+\textbf{Đợt 2.} Lưới mở rộng thêm $\beta\in\{2,4\}$ (193 tổ hợp) và lấy trung bình qua 3 hạt giống. Ba chiến lược chọn được nêu trước: (a) NDCG@10 toàn bộ; (b) Recall@100 nhóm thưa; (c) trung bình cộng của hai độ đo đã chuẩn hóa. Chiến lược (b) và (c) đều chọn $\beta=4$, làm NDCG@10 ở nhóm dày giảm từ \V{0.0171} xuống \V{0.0115}, tức \pct{33}. Vì vậy chiến lược (a) được dùng và cho $\beta=\V{0.3}$ ở B-new. Cấu hình B-adapt đặt $\beta$ bằng 0, \V{0.1} hoặc \V{0.3} cho người dùng có không quá 3, từ 4 đến 5, hoặc từ 6 tương tác trở lên. Các cấu hình trên nền LightCCF cũng được chọn theo cách này.
+
+Danh sách cấu hình, 12 cặp so sánh, hai phép so sánh hiệu của hai hiệu và quy tắc kết luận được chốt ngày 22/12/2026, trước khi chấm Test 2 đúng một lần. Có một sai lệch cần nêu: trong một lần chạy thử chương trình trước đó, chúng tôi đã vô ý nhìn thấy kết quả của Popularity trên Test 2 và mức trùng giữa PPR và Popularity ở 100 người dùng. Không tham số nào được chọn dựa trên thông tin này.
+
+\section{Độ đo}
+\label{sec:metrics}
+Với mỗi người dùng, toàn bộ sản phẩm trong dữ liệu học (trừ những món đã tương tác) được xếp hạng. Cách này tránh sai lệch của việc chấm trên một mẫu sản phẩm âm~\cite{krichene2020sampled}. Gọi $T_u$ là tập sản phẩm $u$ mua trong giai đoạn đánh giá và $\mathrm{rel}_r\in\{0,1\}$ cho biết vị trí $r$ có đúng hay không. Ta có
+\begin{equation}
+\mathrm{Recall@}K=\frac{\sum_{r=1}^{K}\mathrm{rel}_r}{|T_u|},\qquad
+\mathrm{NDCG@}K=\frac{\sum_{r=1}^{K}\mathrm{rel}_r/\log_2(r+1)}{\sum_{r=1}^{\min(K,|T_u|)}1/\log_2(r+1)}.
+\label{eq:metrics}
+\end{equation}
+NDCG~\cite{jarvelin2002ndcg} đo chất lượng ở đầu danh sách, Recall đo độ phủ. Kết quả là trung bình trên người dùng. Khi báo cáo cho một nhóm, $T_u$ chỉ gồm sản phẩm thuộc nhóm đó và trung bình lấy trên người dùng có ít nhất một sản phẩm như vậy, còn danh sách xếp hạng vẫn là toàn danh mục. Với nhóm thưa, số lần trúng trong top-10 quá ít nên chúng tôi dùng Recall@100, số lượt trúng top-10 và trung vị thứ hạng của sản phẩm thưa đúng xếp cao nhất.
+
+Đối với Opinion Mining, chúng tôi báo cáo precision (P), recall (R), F1 vi mô của việc phát hiện khía cạnh, F1 của cặp (khía cạnh, cảm xúc) và macro-F1 cảm xúc trên những khía cạnh phát hiện đúng. Độ đồng thuận giữa hai người gán nhãn đo bằng hệ số kappa~\cite{cohen1960kappa}.
+
+\section{Đo độ bất định}
+Mỗi cặp so sánh dùng bootstrap theo người dùng~\cite{efron1993bootstrap}: lấy mẫu lại người dùng \V{1000} lần, mỗi lần tính chênh lệch trung bình giữa hai cấu hình trên cùng những người đó, rồi lấy khoảng phân vị 95\% làm khoảng tin cậy (KTC). Một chênh lệch được gọi là có ý nghĩa khi khoảng này không chứa 0. Không có hiệu chỉnh cho so sánh nhiều lần, nên các kết quả sát ngưỡng cần được đọc thận trọng. Khoảng tin cậy phản ánh biến động do mẫu người dùng, không bao gồm biến động do khởi tạo. Phần sau được xem riêng bằng cách huấn luyện LightGCN với 3 hạt giống trên validation và Test 1 (Bảng~\ref{tab:seed}).
+
+\chapter{Kết quả và thảo luận}
+\label{ch:results}
+
+\section{RQ1: baseline ở nhóm thưa}
+\input{floats/tab_baseline_val.tex}
+\input{floats/tab_test1.tex}
+
+Bảng~\ref{tab:baseline-val} và Bảng~\ref{tab:test1} cho cùng một thứ tự. LightGCN đạt NDCG@10 bằng \V{0.0086} trên Test 1, gấp khoảng \V{2.6} lần Popularity, trong khi BPR-MF kém cả Popularity. CAGED gần như trùng với LightGCN. LightCCF là mô hình đơn mạnh nhất, với NDCG@10 \V{0.0105}, hơn LightGCN \DCI{+0.0018}{0.0008}{0.0030} (phân tích bổ sung, Bảng~\ref{tab:boot-sup}).
+
+Mọi baseline đều sụp ở nhóm thưa. Trong \V{6590} lượt mua sản phẩm thưa trên Test 1, LightGCN chỉ đưa được 1 lượt vào top-10 và LightCCF được 4. Trung vị thứ hạng của sản phẩm thưa đúng xếp cao nhất là \V{9752} với LightGCN, xa mọi danh sách gợi ý thực tế. Ngay cả LightCCF cũng chỉ đạt NDCG@10 \V{0.0003} ở nhóm thưa so với \V{0.0203} ở nhóm dày. \textbf{H1 được ủng hộ.}
+
+Hình~\ref{fig:rank} cho thấy toàn bộ phân bố thứ hạng trên Test 2. Ở nhóm thưa, LightCCF đưa sản phẩm đúng vào \V{1000} vị trí đầu cho \pct{7.3} người dùng, PPR riêng \pct{4.5} và LightGCN \pct{1.1}. Ở nhóm dày, ba mô hình này nằm gần nhau, từ \pct{44.8} đến \pct{50.9}. Khoảng cách giữa các phương pháp vì vậy nằm chủ yếu ở nhóm thưa, nhưng ở những vị trí quá sâu để người dùng nhìn thấy.
+
+\input{floats/fig_rank.tex}
+
+\section{RQ2: đóng góp của Personalized PageRank}
+\label{sec:rq2}
+\input{floats/fig_forest_t1.tex}
+
+Trên Test 1, thêm PPR vào LightGCN (B so với A) tăng NDCG@10 thêm \DCI{0.0004}{0.0001}{0.0006}, tương đương khoảng \pct{4.5}. Recall@100 toàn bộ và Recall@100 nhóm thưa cũng tăng có ý nghĩa (Hình~\ref{fig:forest-t1}). Trên Test 2, B-new tăng NDCG@10 từ \V{0.0063} lên \V{0.0077}, chênh lệch \DCI{+0.0015}{0.0006}{0.0024}, khoảng \pct{24}. Recall@100 tăng \DCI{0.0052}{0.0029}{0.0082}. Mức tăng tương đối lớn hơn này một phần đến từ việc LightGCN yếu hơn trên Test 2. Cấu hình B cũ, giữ nguyên $\beta=\V{0.1}$, cũng hơn A trên Test 2, \DCI{+0.0011}{0.0004}{0.0018} (phân tích bổ sung), nên kết luận không phụ thuộc vào việc chọn lại $\beta$.
+
+PPR có ích nhờ khác biệt với mô hình nền. Trên Test 1, top-20 của PPR với $\lambda=0$ chỉ trùng \pct{5.3} với top-20 của Popularity, trong khi LightGCN trùng \pct{19.1} (tính trên \V{2000} người dùng). Đứng riêng, PPR có NDCG@10 thấp hơn LightGCN trên Test 1 (\V{0.0061} so với \V{0.0086}) nhưng Recall@100 nhóm thưa cao hơn nhiều (\V{0.0117} so với \V{0.0017}). PPR vì vậy phù hợp làm nguồn bổ sung hơn là làm mô hình thay thế.
+
+Thêm nút khía cạnh vào đồ thị không giúp thêm. C không khác B có ý nghĩa ở độ đo nào trong ba độ đo chính. Một cách giải thích phù hợp với số liệu là chỉ có 11 nút khía cạnh nối với hàng chục nghìn sản phẩm, nên khối lượng đi qua chúng bị phân tán về các sản phẩm được nhắc nhiều: mức trùng top-20 với Popularity tăng từ \pct{5.3} lên \pct{14.5} khi $\lambda$ tăng từ 0 lên \V{0.1}.
+
+\textbf{H2 được ủng hộ một phần}: mức tăng có thật và lặp lại, nhỏ trên Test 1 nhưng không còn nhỏ trên Test 2.
+
+\section{Kết quả trên Test 2}
+\input{floats/tab_test2.tex}
+\input{floats/fig_forest_t2.tex}
+
+Bảng~\ref{tab:test2} và Hình~\ref{fig:forest-t2} tổng hợp lần kiểm tra lại. Giá trị tuyệt đối trên Test 2 không so trực tiếp được với Test 1, vì hai tập khác nhau về độ dài, về cách chọn người dùng và về lượng dữ liệu học. Chỉ chênh lệch giữa các cấu hình trong cùng một tập mới có ý nghĩa. Ba điểm nổi bật:
+\begin{itemize}
+\item Lợi ích của PPR trên LightGCN được lặp lại ở toàn bộ người dùng. Ở nhóm thưa, chênh lệch Recall@100 là \DCI{+0.0008}{0.0000}{0.0024}, chưa đủ bằng chứng.
+\item B$^{\ast}$, cấu hình có vẻ hứa hẹn cho nhóm thưa trên Test 1 (\V{+0.0047}), cho chênh lệch \DCI{-0.0005}{-0.0032}{0.0022} trên Test 2. Mức tăng ở nhóm thưa không lặp lại, dù NDCG@10 toàn bộ vẫn hơn A.
+\item Điều chỉnh $\beta$ theo số tương tác của người dùng không tốt hơn một $\beta$ chung. B-adapt làm Recall@100 giảm \V{0.0018} so với B-new, có ý nghĩa.
+\end{itemize}
+
+\section{RQ3: đóng góp của khía cạnh}
+Điểm khớp khía cạnh $S_{\mathrm{Asp}}$ không cải thiện LightGCN: D không khác A có ý nghĩa ở NDCG@10, Recall@100 hay nhóm thưa. Hệ thống đầy đủ E hơn A trên Test 1, \DCI{+0.0003}{0.0001}{0.0005}, nhưng không hơn B. Nói cách khác, phần tăng của E đến từ PPR. Trên Test 2, E-new thậm chí kém B-new, \DCI{-0.0011}{-0.0018}{-0.0005}. So sánh này trộn hai thay đổi vì E-new dùng $\beta=\V{0.1}$ còn B-new dùng $\beta=\V{0.3}$. Khi giữ cùng $\beta=\V{0.1}$ (E-new so với B, phân tích bổ sung), chênh lệch còn \DCI{-0.0007}{-0.0013}{-0.0002}, vẫn âm. Khía cạnh vì vậy làm giảm chất lượng đầu danh sách trên Test 2.
+
+Về cá nhân hóa, D hơn đối chứng D$'$ ở Recall@100 trên Test 1, \DCI{+0.0010}{0.0001}{0.0019}, nhưng không hơn ở NDCG@10 hay ở nhóm thưa. Trên Test 2, cặp tương ứng D-new và Q-new cho \DCI{+0.0008}{-0.0008}{0.0028}, tức không lặp lại. Chưa có bằng chứng ổn định rằng biết người dùng quan tâm khía cạnh nào thì tốt hơn chỉ biết sản phẩm được khen.
+
+Ở nhóm thưa, C không hơn B, D không hơn A, và chênh lệch E so với A ở Recall@100 là \DCI{+0.0005}{0.0000}{0.0011}, chưa có ý nghĩa. \textbf{H3, H4 và H6 đều không được ủng hộ.}
+
+Có ba nguyên nhân khả dĩ. Thứ nhất, 11 khía cạnh quá thô để phân biệt hàng chục nghìn phụ kiện: hai ốp lưng cùng được khen về bảo vệ gần như không phân biệt được. Thứ hai, sản phẩm thưa có nhiều nhất 5 review nên $s_i(a)$ dựa trên rất ít bằng chứng, lại bị kéo về 0 bởi $k$. Thứ ba, lỗi Opinion Mining truyền thẳng vào hồ sơ. Trọng số $\gamma$ luôn được chọn ở biên dưới \V{0.1} của lưới trên nền LightGCN, cho thấy validation cũng không muốn tín hiệu này mạnh hơn. Các thí nghiệm hiện có chưa tách được ba nguyên nhân.
+
+\section{Đánh đổi giữa hai nhóm}
+\input{floats/fig_beta.tex}
+
+Hình~\ref{fig:beta} cho thấy trên validation, tăng $\beta$ làm Recall@100 nhóm thưa của LightGCN tăng đều từ \V{0.0047} lên \V{0.0134}, nhưng NDCG@10 toàn bộ chỉ đi ngang tới $\beta=\V{0.3}$ rồi giảm từ \V{0.0088} xuống \V{0.0061}. LightCCF có cùng xu hướng, với điểm xuất phát cao hơn ở cả hai trục. Không có giá trị $\beta$ nào tối ưu cho cả hai mục tiêu, vì vậy việc ưu tiên sản phẩm ít tương tác là một lựa chọn có chi phí, không phải phần thưởng miễn phí của mô hình.
+
+Trên Test 1, phân tích bổ sung với B$^{\ast}$ ($\beta=1$) tăng Recall@100 nhóm thưa thêm \DCI{0.0047}{0.0029}{0.0066} mà không làm giảm NDCG@10 chung. E$^{\ast}$ thấp hơn B$^{\ast}$ ở nhóm thưa, \DCI{-0.0015}{-0.0025}{-0.0005}, nên thêm khía cạnh vẫn không giúp ngay cả khi tham số được chọn cho nhóm thưa. Như đã nêu, mức tăng nhóm thưa của B$^{\ast}$ không lặp lại trên Test 2. E$^{\ast}$ không có trong danh sách chấm trên Test 2.
+
+\section{RQ4: chất lượng Opinion Mining và lời giải thích}
+\input{floats/tab_opinion.tex}
+
+Bộ luật được đánh giá trên hai tập nhãn không dùng khi viết luật (Bảng~\ref{tab:opinion}). F1 phát hiện khía cạnh là \V{0.65} (KTC \CIb{0.57}{0.72}) ở đợt 1 và \V{0.61} (KTC \CIb{0.54}{0.68}) trên 60 review mới ở đợt 2. Chênh lệch \V{-0.04} có KTC \CIb{-0.13}{0.07}, nên hai kết quả nhất quán. F1 giảm còn \V{0.39} và \V{0.35} khi yêu cầu đúng cả cảm xúc. Trên bộ dữ liệu Nokia 6610 của Hu và Liu, F1 phát hiện là \V{0.63}; bộ này được chấm bằng một phiên bản luật sớm hơn và chỉ có hai lớp cảm xúc, nên macro-F1 cảm xúc của nó không so trực tiếp được.
+
+Recall cao hơn precision ở cả hai tập, trái với dự kiến ban đầu. \textbf{H5 bị bác bỏ.} Trong 118 lỗi ở tập test đợt 1, có 52 lỗi phát hiện thừa, 34 lỗi bỏ sót và 32 lỗi sai cảm xúc. Từ điển bắt được phần lớn lần nhắc tới khía cạnh, nhưng cũng bắt cả những từ chỉ mô tả sản phẩm chứ không đánh giá. Đợt 2 có cùng cơ cấu, 56, 45 và 34 lỗi, trong đó Màn hình và Camera gây ra 21 trong 56 lỗi thừa. Hình~\ref{fig:aspect} cho thấy chất lượng chênh lệch lớn giữa các khía cạnh: Pin đạt \V{0.83} ở cả hai đợt, còn Camera bằng 0, tuy số nhãn của những khía cạnh yếu nhất rất ít.
+
+\input{floats/fig_aspect.tex}
+
+Độ đồng thuận phát hiện khía cạnh có kappa \V{0.85} trên 35 review gán nhãn đôi ở tập test đợt 1 và \V{0.76} trên 30 review ở đợt 2. Ở đợt 2, người gán nhãn thứ hai là một trợ lý AI, nên giá trị này chỉ nên xem là kiểm tra độ rõ ràng của hướng dẫn gán nhãn, không tương đương đồng thuận giữa hai người.
+
+\input{floats/tab_explain.tex}
+
+Về lời giải thích, hai người chấm độc lập 30 gợi ý của cấu hình E (Bảng~\ref{tab:explain}). Trung bình \pct{71.7} lời giải thích đúng cả hai tiêu chí, với sai số khoảng 16 điểm phần trăm do mẫu nhỏ, kappa \V{0.75}. Khía cạnh Tương thích/vừa vặn chiếm 9 trong 30 trường hợp và chỉ đúng \pct{44.4}, so với \pct{83.3} ở các khía cạnh còn lại, vì những câu như ``fits my phone'' thường chỉ xác nhận dòng máy hơn là khen. Như vậy khía cạnh, dù không cải thiện thứ hạng, vẫn cung cấp lời giải thích kiểm chứng được ở phần lớn trường hợp. Kết quả này đo tính đúng của lời giải thích, không đo tác động tới người dùng.
+
+\section{RQ5: mô hình nền mạnh hơn}
+Thêm PPR vào LightCCF (LCCF-B) tăng NDCG@10 thêm \DCI{0.0005}{0.0002}{0.0010}, khoảng \pct{6}, và cho giá trị cao nhất trên Test 2 là \V{0.0093}. Mức tăng này nhỏ hơn trên LightGCN: hiệu của hai hiệu là \DCI{-0.0010}{-0.0018}{-0.0001} với NDCG@10 và \DCI{-0.0039}{-0.0070}{-0.0010} với Recall@100. Một cách hiểu là hàm mất mát tương phản của LightCCF đã khai thác một phần thông tin lân cận mà PPR cung cấp. \textbf{Dự đoán P1 phù hợp với số liệu.}
+
+Thêm khía cạnh (LCCF-E) không khác LCCF-B có ý nghĩa, và E-new kém B-new như đã nêu. \textbf{Dự đoán P2 phù hợp với số liệu.} Hiệu của hai hiệu cho khía cạnh là \V{+0.0009}, có ý nghĩa, nhưng chỉ phản ánh việc khía cạnh gây hại cho LightGCN nhiều hơn chứ không phải giúp LightCCF.
+
+Đáng chú ý, B-new chưa vượt được LightCCF đứng riêng. Chênh lệch NDCG@10 là \DCI{-0.0010}{-0.0027}{0.0006}, chưa kết luận được, còn Recall@100 thấp hơn \V{0.0099}, có ý nghĩa. Trên dữ liệu này, đổi sang một mô hình nền tốt hơn mang lại lợi ích ít nhất ngang với việc gộp thêm PPR vào LightGCN, và kết hợp cả hai cho kết quả NDCG@10 cao nhất.
+
+\section{Tổng hợp giả thuyết}
+\input{floats/tab_hypotheses.tex}
+
+Bảng~\ref{tab:hypotheses} tổng hợp kết luận. Bức tranh chung nhất quán giữa hai tập test: cấu trúc đồ thị người dùng--sản phẩm bổ sung được tín hiệu cho mô hình học vector, còn khía cạnh ở mức chi tiết hiện tại thì chưa. Các giả thuyết đặt kỳ vọng vào khía cạnh đều không đứng vững, và chúng tôi giữ nguyên kết quả này thay vì điều chỉnh hệ thống theo tập test.
+
+\chapter{Hạn chế và kết luận}
+\label{ch:conclusion}
+
+\section{Hạn chế}
+\begin{itemize}
+\item \textbf{Ít tín hiệu ở nhóm thưa.} Số lượt trúng top-10 chỉ từ 0 đến 12, nên nhiều so sánh ở nhóm thưa không đủ độ mạnh. ``Chưa có ý nghĩa'' ở đây không đồng nghĩa với ``không có tác dụng''.
+\item \textbf{Tính đại diện của dữ liệu.} Chỉ có một danh mục và chỉ giữ người dùng có từ 5 tương tác. Điều kiện này được đếm trên toàn cửa sổ, gồm cả giai đoạn validation và Test 1, nên tập người dùng được chọn có dùng thông tin tương lai. Việc này ảnh hưởng tới giá trị tuyệt đối, còn các cấu hình được so trên cùng tập người dùng.
+\item \textbf{Test 2 nhỏ và khác Test 1.} Test 2 chỉ có \V{3206} người dùng, thuộc tháng dữ liệu được thu thập chưa đủ. Các mô hình nền chấm trên tập này được huấn luyện với một hạt giống.
+\item \textbf{Lưới tham số thô.} Tham số $\gamma$, $\tau$ và $\alpha$ được chọn ở biên của lưới. Điểm của LightCCF có thể còn tăng nếu mở rộng lưới, và không loại trừ được khả năng $\gamma<\V{0.1}$ tốt hơn.
+\item \textbf{So sánh nhiều lần.} Khoảng tin cậy không được hiệu chỉnh, nên một vài kết quả sát ngưỡng có thể do ngẫu nhiên.
+\item \textbf{Mẫu gán nhãn nhỏ.} Opinion Mining và lời giải thích được chấm trên vài chục trường hợp, với nhãn chuẩn lấy từ một người gán. Review được lấy mẫu phân tầng theo số sao, nên không phản ánh đúng phân bố thực tế.
+\end{itemize}
+
+\section{Kết luận}
+Báo cáo xây dựng AspectRec, một hệ thống gộp LightGCN, Personalized PageRank và hồ sơ khía cạnh từ Opinion Mining, rồi đo riêng đóng góp của từng thành phần trên dữ liệu chia theo thời gian. Kết quả vững nhất là PPR trên đồ thị người dùng--sản phẩm cải thiện LightGCN ở cả hai tập test, và vẫn giúp LightCCF dù ít hơn. Ngược lại, khía cạnh không cải thiện thứ hạng một cách ổn định, kể cả khi được cá nhân hóa. Vai trò có căn cứ của chúng hiện nay là tạo lời giải thích dẫn được về câu review.
+
+Bài toán sản phẩm ít tương tác vẫn chưa được giải quyết. PPR và LightCCF đưa sản phẩm thưa lên cao hơn trong danh sách, nhưng hiếm khi vào top-10. Muốn ưu tiên nhóm này bằng cách tăng trọng số PPR thì phải chấp nhận giảm chất lượng chung. Ba hướng tiếp theo xuất phát trực tiếp từ các hạn chế trên: dùng khía cạnh chi tiết hơn hoặc biểu diễn ngữ nghĩa của review và mô tả sản phẩm, cũng là cách để chạm tới sản phẩm chưa xuất hiện; thay các luật bằng một mô hình trích xuất có precision cao hơn và kiểm tra xem lỗi Opinion Mining có phải là nút thắt hay không; và lặp lại thí nghiệm trên những danh mục khác, với giai đoạn đánh giá dài hơn để có đủ lượt trúng ở nhóm thưa.
+
+\clearpage
+\renewcommand{\bibname}{Tài liệu tham khảo}
+\phantomsection\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+{\footnotesize\setstretch{1.0}\bibliographystyle{unsrtnat}\bibliography{references}}
+
+\appendix
+\renewcommand{\thechapter}{\Alph{chapter}}
+\chapter{Kết quả chi tiết}
+\label{app:detail}
+
+\section{Hàm mục tiêu của các mô hình nền mở rộng}
+Hàm mất mát của LightCCF cộng thêm vào BPR một thành phần tương phản có trọng số $\alpha$. Với mỗi cặp $(u,i)$ trong lô huấn luyện,
+\begin{equation}
+\mathcal L_{\mathrm{NA}}=-\log\frac{\exp(\mathbf e_u^{\top}\mathbf e_i/\tau)}{\sum_{i'}\exp(\mathbf e_u^{\top}\mathbf e_{i'}/\tau)+\sum_{u'}\exp(\mathbf e_u^{\top}\mathbf e_{u'}/\tau)},
+\label{eq:na}
+\end{equation}
+trong đó $\tau$ là nhiệt độ, $i'$ và $u'$ chạy trên các sản phẩm và người dùng trong lô, các vector đã chuẩn hóa. CAGED thay trọng số cạnh cố định trong công thức~\eqref{eq:lightgcn} bằng trọng số do một bộ tự mã hóa biến phân có điều kiện ước lượng. $\varepsilon$ là hệ số cập nhật trọng số và $\beta_{\mathrm{KL}}$ là trọng số của thành phần KL. Trong cài đặt của chúng tôi, đồ thị được cập nhật mỗi khi NDCG@10 trên validation tăng.
+
+\section{Khoảng tin cậy của các cặp so sánh}
+Các bảng dưới đây ghi đầy đủ chênh lệch và khoảng tin cậy bootstrap đã dùng trong Chương~\ref{ch:results}. Một ô có dạng \V{0.0000} \CIb{0.0000}{0.0000} nghĩa là hai cấu hình cho kết quả giống nhau ở gần như mọi người dùng, sau khi làm tròn.
+
+\input{floats/tab_boot_t1.tex}
+\input{floats/tab_boot_t2.tex}
+\input{floats/tab_boot_sup.tex}
+
+\section{Biến động theo hạt giống}
+Bảng~\ref{tab:seed} cho thấy NDCG@10 ổn định qua các lần khởi tạo, còn Recall@100 nhóm thưa dao động nhiều hơn, với độ lệch chuẩn từ 3\% đến 22\% giá trị trung bình. Trên Test 1, thứ tự giữa A, B và B$^{\ast}$ giữ nguyên khi lấy trung bình 3 hạt giống.
+
+\enlargethispage{2\baselineskip}
+\input{floats/tab_seed.tex}
 
 \end{document}

@@ -1,0 +1,20 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=0.45cm}, forest, width=5.6cm, height=5.0cm, ymin=-0.3, ymax=5.3]
+\nextgroupplot[title={NDCG@10, \LANG{toàn bộ}{all}}, ytick style={draw=none},
+  ytick={0,...,5}, yticklabels={E $-$ B,E $-$ A,D $-$ D$'$,D $-$ A,C $-$ B,B $-$ A}]
+\addplot[sigpt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t1_ndcg_sig.dat};
+\addplot[nspt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t1_ndcg_ns.dat};
+\nextgroupplot[ytick=\empty, title={Recall@100, \LANG{toàn bộ}{all}}]
+\addplot[sigpt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t1_r100_sig.dat};
+\addplot[nspt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t1_r100_ns.dat};
+\nextgroupplot[ytick=\empty, title={Recall@100, \LANG{thưa}{sparse}}]
+\addplot[sigpt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t1_r100s_sig.dat};
+\addplot[nspt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t1_r100s_ns.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{\LANG{Chênh lệch giữa các cấu hình trên Test 1 (đơn vị $10^{-3}$), kèm khoảng tin cậy bootstrap 95\%. Chấm đặc: khoảng không chứa 0; chấm rỗng: khoảng chứa 0. Thang trục hoành khác nhau giữa các khung. Số đầy đủ ở Bảng~\ref{tab:boot-t1}.}%
+{Differences between configurations on Test 1 (in units of $10^{-3}$) with 95\% bootstrap intervals. Filled dots: interval excludes 0; hollow dots: interval includes 0. Horizontal scales differ between panels. Full numbers are in Table~\ref{tab:boot-t1}.}}
+\label{fig:forest-t1}
+\end{figure}

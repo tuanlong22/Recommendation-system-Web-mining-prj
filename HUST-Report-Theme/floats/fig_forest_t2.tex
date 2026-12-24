@@ -1,0 +1,20 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=0.45cm}, forest, width=5.45cm, height=5.9cm, ymin=-0.3, ymax=7.3]
+\nextgroupplot[title={NDCG@10, \LANG{toàn bộ}{all}}, ytick style={draw=none},
+  ytick={0,...,7}, yticklabels={LCCF-D $-$ LCCF-Q,LCCF-E $-$ LCCF-B,LCCF-B $-$ LightCCF,B-adapt $-$ B-new,D-new $-$ Q-new,E-new $-$ B-new,B$^{\ast}$ $-$ A,B-new $-$ A}]
+\addplot[sigpt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t2_ndcg_sig.dat};
+\addplot[nspt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t2_ndcg_ns.dat};
+\nextgroupplot[ytick=\empty, title={Recall@100, \LANG{toàn bộ}{all}}]
+\addplot[sigpt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t2_r100_sig.dat};
+\addplot[nspt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t2_r100_ns.dat};
+\nextgroupplot[ytick=\empty, title={Recall@100, \LANG{thưa}{sparse}}]
+\addplot[sigpt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t2_r100s_sig.dat};
+\addplot[nspt] table[x=x,y=y,x error minus=lo,x error plus=hi]{generated/forest_t2_r100s_ns.dat};
+\end{groupplot}
+\end{tikzpicture}
+\caption{\LANG{Chênh lệch của tám cặp so sánh đăng ký trước trên Test 2 (đơn vị $10^{-3}$), kèm khoảng tin cậy bootstrap 95\%. Ký hiệu như Hình~\ref{fig:forest-t1}. Bốn cặp còn lại ở Bảng~\ref{tab:boot-t2}.}%
+{Differences for eight pre-registered comparisons on Test 2 (in units of $10^{-3}$) with 95\% bootstrap intervals. Symbols as in Figure~\ref{fig:forest-t1}. The remaining four pairs are in Table~\ref{tab:boot-t2}.}}
+\label{fig:forest-t2}
+\end{figure}

@@ -1,0 +1,137 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{aspectrec-report}[2026/12/23 Macro dùng chung cho hai bản báo cáo AspectRec]
+% Nạp sau hustreport. \LANG{tiếng Việt}{English} chọn chữ theo tùy chọn ngôn ngữ của hustreport,
+% nên hình và bảng trong floats/ dùng chung cho cả hai bản.
+
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{array,booktabs,tabularx,multirow}
+\RequirePackage{siunitx}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage{float}
+\RequirePackage[numbers,sort&compress]{natbib}
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\usetikzlibrary{arrows.meta,shapes.geometric,positioning,calc,fit,backgrounds}
+\usepgfplotslibrary{groupplots}
+\pgfplotsset{compat=1.18}
+
+\makeatletter
+\ifHUSTReportEnglish
+  \let\LANG\@secondoftwo
+  \sisetup{output-decimal-marker={.},group-separator={,}}
+  \pgfkeys{/pgf/number format/.cd,use period,1000 sep={,}}
+\else
+  \let\LANG\@firstoftwo
+  \sisetup{output-decimal-marker={,},group-separator={.}}
+  \pgfkeys{/pgf/number format/.cd,use comma,1000 sep={.}}
+  % Tiếng Việt không ngắt giữa âm tiết
+  \lefthyphenmin=62 \righthyphenmin=62
+\fi
+\sisetup{mode=match,reset-text-family=false,reset-text-series=false,reset-text-shape=false,
+  propagate-math-font=true,group-digits=integer,group-minimum-digits=4,retain-explicit-plus=true}
+\emergencystretch=2.5em
+\bibsep=0pt plus 1pt
+\hyphenation{LightGCN LightCCF AspectRec PageRank}
+\setlength{\headheight}{24.7pt}\addtolength{\topmargin}{-8.7pt}
+
+% \input thường làm hỏng \bottomrule ngay sau nó trong tabular, nên dùng bản nguyên thủy.
+\newcommand{\tabinput}[1]{\@@input #1 }
+
+% ---- Số và khoảng tin cậy ----
+\newcommand{\V}{\num}
+\newcommand{\pct}[1]{\num{#1}\%}
+\newcommand{\CIb}[2]{[\num{#1}\LANG{;}{,}\,\num{#2}]}
+\newcommand{\DCI}[3]{\num{#1}, \LANG{KTC}{CI} \CIb{#2}{#3}}
+
+% ---- Chương không sang trang mới, tiêu đề một dòng ----
+\renewcommand\chapter{\par\global\@topnum\z@\@afterindentfalse\secdef\@chapter\@schapter}
+\def\@makechapterhead#1{%
+  \vspace{16pt plus 4pt}%
+  {\parindent\z@\raggedright\normalfont\interlinepenalty\@M
+   \LARGE\bfseries\color{HUSTRed}\thechapter.\ #1\par\nobreak\vskip 8pt}}
+\def\@makeschapterhead#1{%
+  {\parindent\z@\raggedright\normalfont\interlinepenalty\@M
+   \LARGE\bfseries\color{HUSTRed}#1\par\nobreak\vskip 8pt}}
+\renewcommand\section{\@startsection{section}{1}{\z@}{-2.2ex\@plus -.6ex\@minus -.2ex}{0.9ex\@plus .2ex}%
+  {\normalfont\large\bfseries\color{HUSTRed}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.8ex\@plus -.5ex\@minus -.2ex}{0.6ex\@plus .2ex}%
+  {\normalfont\normalsize\bfseries\color{HUSTDarkRed}}}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\setcounter{tocdepth}{0}
+\hypersetup{bookmarksdepth=2}
+\setlength{\parindent}{0.8cm}
+\setlength{\parskip}{0.15em}
+\setlist{itemsep=1pt,topsep=2pt,parsep=1pt}
+\renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{5}
+\setlength{\textfloatsep}{12pt plus 3pt minus 3pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\captionsetup{font=small,labelfont={bf,color=HUSTDarkRed},skip=5pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% ---- Tên dùng trong bảng sinh tự động ----
+\newcommand{\cfgPPR}{\LANG{PPR riêng}{PPR only}}
+\newcommand{\supplementaryRow}{\LANG{Phân tích bổ sung (chọn cặp so sánh sau khi đã xem kết quả test 1)}%
+  {Supplementary analysis (comparisons chosen after seeing the Test 1 results)}}
+\newcommand{\didPPR}{\LANG{Lợi ích của PPR}{Gain from PPR}}
+\newcommand{\didAsp}{\LANG{Lợi ích của khía cạnh}{Gain from aspects}}
+\newcommand{\stageVal}{Validation}
+\newcommand{\stageTestOne}{Test 1}
+\newcommand{\stageTestTwo}{Test 2}
+\newcommand{\goldDev}{\LANG{Đợt 1, dev}{Round 1, dev}}
+\newcommand{\goldTest}{\LANG{Đợt 1, test}{Round 1, test}}
+\newcommand{\goldGtwo}{\LANG{Đợt 2 (G2)}{Round 2 (G2)}}
+\newcommand{\goldHu}{Hu \& Liu, Nokia 6610}
+\newcommand{\critEvidence}{\LANG{Câu bằng chứng khen đúng khía cạnh}{Evidence praises the stated aspect}}
+\newcommand{\critInterest}{\LANG{Đúng khía cạnh người dùng quan tâm}{Aspect matches the user's interest}}
+\newcommand{\critBoth}{\LANG{Đúng cả hai tiêu chí}{Both criteria met}}
+\newcommand{\rowLearnInter}{\LANG{Tương tác trong dữ liệu học}{Interactions in learning data}}
+\newcommand{\rowLearnUsers}{\LANG{Người dùng trong dữ liệu học}{Users in learning data}}
+\newcommand{\rowLearnItems}{\LANG{Sản phẩm trong dữ liệu học}{Items in learning data}}
+\newcommand{\rowSparseItems}{\LANG{Sản phẩm thuộc nhóm thưa}{Items in the sparse group}}
+\newcommand{\rowEvalUsers}{\LANG{Người dùng được chấm}{Evaluated users}}
+\newcommand{\rowTruth}{\LANG{Lượt mua của người dùng được chấm}{Purchases by evaluated users}}
+\newcommand{\rowTruthSparse}{\quad\LANG{vào nhóm thưa}{on sparse items}}
+\newcommand{\rowTruthDense}{\quad\LANG{vào nhóm dày}{on dense items}}
+\newcommand{\rowTruthUnseen}{\quad\LANG{vào sản phẩm chưa xuất hiện}{on unseen items}}
+\newcommand{\rowUsersSparse}{\LANG{Người mua ít nhất một sản phẩm thưa}{Users buying at least one sparse item}}
+\newcommand{\rowUsersDense}{\LANG{Người mua ít nhất một sản phẩm dày}{Users buying at least one dense item}}
+\newcommand{\rowProfUsers}{\LANG{Người dùng có hồ sơ khía cạnh}{Users with an aspect profile}}
+\newcommand{\rowProfItems}{\LANG{Sản phẩm có hồ sơ khía cạnh}{Items with an aspect profile}}
+\newcommand{\rowAspPerReview}{\LANG{Số khía cạnh trung bình mỗi review}{Mean aspects per review}}
+
+% ---- Màu và kiểu hình (bảng màu đã kiểm tra cho người mù màu) ----
+\definecolor{cBlue}{HTML}{257DE0}
+\definecolor{cOrange}{HTML}{F47230}
+\definecolor{cAqua}{HTML}{00B894}
+\definecolor{cGray}{HTML}{A6A6A6}
+\definecolor{cGrid}{HTML}{E7E7E7}
+\definecolor{cInk}{HTML}{191919}
+\definecolor{cInk2}{HTML}{666666}
+\pgfplotsset{
+  report/.style={
+    axis line style={cInk2,line width=0.4pt}, tick style={cInk2,line width=0.4pt},
+    tick align=outside, major tick length=2pt,
+    label style={font=\footnotesize,text=cInk}, tick label style={font=\footnotesize,text=cInk},
+    title style={font=\footnotesize\bfseries,text=cInk,yshift=-3pt},
+    grid style={cGrid,line width=0.4pt},
+    legend style={draw=none,fill=none,font=\footnotesize,/tikz/every even column/.append style={column sep=8pt}},
+    legend cell align=left, axis x line*=bottom, axis y line*=left},
+  forest/.style={report, height=5.2cm, xmajorgrids, y axis line style={draw=none}, enlarge y limits=0.1,
+    extra x ticks={0}, extra x tick labels={}, extra x tick style={grid=major,grid style={cInk2,line width=0.6pt}},
+    xlabel={$\Delta\times10^{3}$}},
+  sigpt/.style={only marks,mark=*,mark size=2.1pt,cBlue,mark options={fill=cBlue},
+    error bars/.cd,x dir=both,x explicit,error mark=none,error bar style={line width=1.1pt,cBlue}},
+  nspt/.style={only marks,mark=*,mark size=2.1pt,cGray,mark options={fill=white,line width=0.9pt},
+    error bars/.cd,x dir=both,x explicit,error mark=none,error bar style={line width=1.1pt,cGray}},
+}
+\tikzset{
+  box/.style={draw=cInk2,line width=0.6pt,rounded corners=2pt,align=center,font=\footnotesize,
+    inner sep=4pt,minimum height=0.95cm,fill=white},
+  flow/.style={-{Stealth[length=5pt]},line width=0.7pt,cInk2},
+}
+\makeatother
+\endinput

@@ -1,0 +1,15 @@
+\begin{table}[tb]
+\centering\small
+\caption{\LANG{Mô hình nền trên validation, cấu hình được chọn, hạt giống 0. R@$K$: Recall@$K$.}%
+{Backbones on validation, selected configurations, seed 0. R@$K$: Recall@$K$.}}
+\label{tab:baseline-val}
+\begin{tabular}{@{}lrccccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{\LANG{Toàn bộ}{All}} & \LANG{Dày}{Dense} & \LANG{Thưa}{Sparse} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-6}\cmidrule(l){7-7}
+\LANG{Mô hình}{Model} & Epoch & NDCG@10 & R@20 & R@100 & NDCG@10 & R@100 \\
+\midrule
+\tabinput{generated/tab_baseline_val.tex}
+\bottomrule
+\end{tabular}
+\end{table}

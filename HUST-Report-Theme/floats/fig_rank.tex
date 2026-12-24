@@ -1,0 +1,25 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.3cm}, report, width=8.1cm, height=5.2cm, xmode=log,
+  xmin=1, xmax=87521, ymin=0, ymax=100, ymajorgrids, xlabel={\LANG{Thứ hạng $r$ (thang log)}{Rank $r$ (log scale)}},
+  xtick={1,10,100,1000,10000}, minor tick style={draw=none},
+  every axis plot/.append style={line width=1.2pt,no marks}]
+\nextgroupplot[legend to name=legRank, legend columns=4, title={\LANG{(a) Nhóm thưa}{(a) Sparse group} ($n=\num{1231}$)}, ylabel={\LANG{Tỷ lệ người dùng (\%)}{Share of users (\%)}}]
+\addplot[cGray] table[x=rank,y=pop]{generated/rank_cdf_sparse.dat}; \addlegendentry{Popularity}
+\addplot[cBlue] table[x=rank,y=lgcn]{generated/rank_cdf_sparse.dat}; \addlegendentry{LightGCN}
+\addplot[cOrange,densely dashed] table[x=rank,y=ppr]{generated/rank_cdf_sparse.dat}; \addlegendentry{\cfgPPR}
+\addplot[cAqua,dash pattern=on 6pt off 1.5pt] table[x=rank,y=lccf]{generated/rank_cdf_sparse.dat}; \addlegendentry{LightCCF}
+\nextgroupplot[title={\LANG{(b) Nhóm dày}{(b) Dense group} ($n=\num{1998}$)}]
+\addplot[cGray] table[x=rank,y=pop]{generated/rank_cdf_dense.dat};
+\addplot[cBlue] table[x=rank,y=lgcn]{generated/rank_cdf_dense.dat};
+\addplot[cOrange,densely dashed] table[x=rank,y=ppr]{generated/rank_cdf_dense.dat};
+\addplot[cAqua,dash pattern=on 6pt off 1.5pt] table[x=rank,y=lccf]{generated/rank_cdf_dense.dat};
+\end{groupplot}
+\end{tikzpicture}
+
+{\hypersetup{linkcolor=cInk}\ref{legRank}}
+\caption{\LANG{Tỷ lệ người dùng có ít nhất một sản phẩm đúng xếp trong $r$ vị trí đầu, trên Test 2 (xếp hạng trong \num{87521} sản phẩm).}%
+{Share of users with at least one correct item ranked within the top $r$ positions on Test 2 (ranking over \num{87521} items).}}
+\label{fig:rank}
+\end{figure}

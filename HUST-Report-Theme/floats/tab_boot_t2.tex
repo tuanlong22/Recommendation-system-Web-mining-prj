@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{\LANG{Chênh lệch [KTC 95\%] của các cặp đăng ký trước trên Test 2, và hiệu của hai hiệu: (LCCF-B $-$ LightCCF) $-$ (B-new $-$ A) cho PPR, (LCCF-E $-$ LCCF-B) $-$ (E-new $-$ B-new) cho khía cạnh. Chữ đậm như Bảng~\ref{tab:boot-t1}.}{Differences [95\% CI] for the pre-registered comparisons on Test 2, and the difference-in-differences: (LCCF-B $-$ LightCCF) $-$ (B-new $-$ A) for PPR, (LCCF-E $-$ LCCF-B) $-$ (E-new $-$ B-new) for aspects. Bold as in Table~\ref{tab:boot-t1}.}}
+\label{tab:boot-t2}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\LANG{Cặp so sánh}{Comparison} & NDCG@10, \LANG{toàn bộ}{all} & Recall@100, \LANG{toàn bộ}{all} & Recall@100, \LANG{thưa}{sparse} \\
+\midrule
+\tabinput{generated/tab_boot_t2.tex}
+\midrule
+\multicolumn{4}{@{}l}{\textit{\LANG{Hiệu của hai hiệu (LightCCF trừ LightGCN)}{Difference-in-differences (LightCCF minus LightGCN)}}} \\
+\tabinput{generated/tab_did.tex}
+\bottomrule
+\end{tabular}
+\end{table}

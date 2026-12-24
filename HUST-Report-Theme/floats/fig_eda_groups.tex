@@ -1,0 +1,27 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1,horizontal sep=1.1cm,yticklabels at=edge left},
+  report, width=7.9cm, height=3.9cm, xbar stacked, /pgf/bar width=11pt, xmin=0, xmax=100,
+  ytick={0,1,2}, yticklabels={Validation,Test 1,Test 2}, y dir=reverse, enlarge y limits=0.28,
+  xtick={0,20,40,60,80,100}, ytick style={draw=none},
+  nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=1]{\pgfplotspointmeta}},
+  every node near coord/.append style={font=\scriptsize,text=white}]
+\nextgroupplot[legend to name=legGroups, legend columns=3, title={\LANG{(a) Sản phẩm trong dữ liệu học}{(a) Items in the learning data}},xlabel={\LANG{Tỷ lệ sản phẩm (\%)}{Share of items (\%)}}]
+\addplot[fill=cBlue,draw=white,line width=0.8pt] table[x=sparse,y=idx]{generated/eda_catalogue.dat};
+\addplot[fill=cOrange,draw=white,line width=0.8pt,every node near coord/.append style={text=cInk}] table[x=dense,y=idx]{generated/eda_catalogue.dat};
+\addlegendentry{\LANG{Thưa (1--5 tương tác)}{Sparse (1--5 interactions)}}
+\addlegendentry{\LANG{Dày (trên 5 tương tác)}{Dense (more than 5)}}
+\addlegendimage{area legend,fill=cGray,draw=white}\addlegendentry{\LANG{Chưa xuất hiện}{Unseen}}
+\nextgroupplot[title={\LANG{(b) Lượt mua của người dùng được chấm}{(b) Purchases by evaluated users}},xlabel={\LANG{Tỷ lệ lượt mua (\%)}{Share of purchases (\%)}}]
+\addplot[fill=cBlue,draw=white,line width=0.8pt] table[x=sparse,y=idx]{generated/eda_purchases.dat};
+\addplot[fill=cOrange,draw=white,line width=0.8pt,every node near coord/.append style={text=cInk}] table[x=dense,y=idx]{generated/eda_purchases.dat};
+\addplot[fill=cGray,draw=white,line width=0.8pt,every node near coord/.append style={text=cInk}] table[x=unseen,y=idx]{generated/eda_purchases.dat};
+\end{groupplot}
+\end{tikzpicture}
+
+{\hypersetup{linkcolor=cInk}\ref{legGroups}}
+\caption{\LANG{Cơ cấu nhóm độ thưa ở phía danh mục (a) và phía lượt mua cần đoán (b), theo ba tập đánh giá. Nhóm được đếm trên dữ liệu học của tập tương ứng. Nguồn: tính toán của nhóm từ Amazon Reviews 2023~\cite{hou2024bridging}.}%
+{Sparsity groups on the catalogue side (a) and among the purchases to be predicted (b), for the three evaluation sets. Groups are counted on the learning data of the corresponding set. Source: authors' computation from Amazon Reviews 2023~\cite{hou2024bridging}.}}
+\label{fig:eda-groups}
+\end{figure}

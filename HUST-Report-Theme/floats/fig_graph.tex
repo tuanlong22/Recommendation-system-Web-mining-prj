@@ -1,0 +1,43 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  n/.style={circle,draw,line width=0.8pt,minimum size=0.82cm,inner sep=0pt,font=\footnotesize},
+  usr/.style={n,draw=cBlue,fill=cBlue!12}, itm/.style={n,rectangle,rounded corners=2pt,draw=cOrange,fill=cOrange!12},
+  asp/.style={n,diamond,minimum size=1.05cm,draw=cAqua,fill=cAqua!14},
+  e/.style={cInk2,line width=0.6pt}, ea/.style={cAqua,line width=0.6pt,densely dashed},
+  w/.style={-{Stealth[length=5pt]},HUSTRed,line width=1.3pt}, lab/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+\node[usr,line width=1.6pt] (u1) at (0,2.6) {$u$};
+\node[usr] (u2) at (0,1.2) {$u'$};
+\node[usr] (u3) at (0,-0.2) {$u''$};
+\node[itm] (i1) at (3.6,2.6) {$i_1$};
+\node[itm] (i2) at (3.6,1.2) {$i_2$};
+\node[itm] (i3) at (3.6,-0.2) {$i_3$};
+\node[asp] (a1) at (1.0,-2.0) {$a_1$};
+\node[asp] (a2) at (2.9,-2.0) {$a_2$};
+\draw[e] (u2)--(i1) (u2)--(i2) (u3)--(i2) (u3)--(i3);
+\draw[w] (u1)--node[lab,pos=0.5]{1}(i1);
+\draw[w] ([yshift=-3pt]i1.west)--node[lab,pos=0.4]{2}([yshift=5pt]u2.east);
+\draw[w] ([yshift=-3pt]u2.east)--node[lab,pos=0.55]{3}([yshift=-3pt]i2.west);
+\draw[ea] (u1.west) to[out=205,in=165,looseness=1.25] (a1.west);
+\draw[ea] (u3)--(a1) (a1)--(i3) (a2)--(i3) (a2.east) to[out=20,in=-25,looseness=1.2] (i2.east);
+\draw[w,dashed] (u1) to[out=130,in=60,looseness=5] node[above,font=\scriptsize,text=cInk]{$\rho=\num{0.15}$} (u1);
+\begin{scope}[shift={(4.95,2.9)}]
+\node[anchor=north west,align=left,font=\footnotesize,text width=8.2cm] at (0,0) {%
+\textbf{\LANG{Nút và cạnh}{Nodes and edges}}\\[2pt]
+\tikz[baseline={([yshift=-2.5pt]current bounding box.center)}]{\node[usr,minimum size=0.3cm]{};}~\LANG{người dùng}{user}\quad
+\tikz[baseline={([yshift=-2.5pt]current bounding box.center)}]{\node[itm,minimum size=0.3cm]{};}~\LANG{sản phẩm}{item}\quad
+\tikz[baseline={([yshift=-2.5pt]current bounding box.center)}]{\node[asp,minimum size=0.38cm]{};}~\LANG{khía cạnh (11 nút)}{aspect (11 nodes)}\\[3pt]
+\tikz[baseline=-3pt]{\draw[e](0,0)--(0.6,0);}~\LANG{người dùng--sản phẩm: trọng số 1 mỗi lượt mua}{user--item: weight 1 per purchase}\\
+\tikz[baseline=-3pt]{\draw[ea](0,0)--(0.6,0);}~\LANG{người dùng--khía cạnh: $\lambda\cdot$ số review nhắc tới}{user--aspect: $\lambda\cdot$ reviews mentioning it}\\
+\tikz[baseline=-3pt]{\draw[ea](0,0)--(0.6,0);}~\LANG{sản phẩm--khía cạnh: $\lambda\cdot$ số lần được khen $n_i^{+}(a)$}{item--aspect: $\lambda\cdot$ positive mentions $n_i^{+}(a)$}\\[7pt]
+\textbf{\LANG{Luồng Personalized PageRank cho người dùng $u$}{Personalized PageRank for user $u$}}\\[2pt]
+\LANG{(i) Khởi tạo toàn bộ khối lượng tại nút $u$.}{(i) Put all mass on node $u$.}\\
+\LANG{(ii) Mỗi vòng: với xác suất $1-\rho$ đi theo cạnh (tỷ lệ với trọng số), với xác suất $\rho$ quay về $u$.}{(ii) Each iteration: follow an edge with probability $1-\rho$ (proportional to weight), or return to $u$ with probability $\rho$.}\\
+\LANG{(iii) Sau 30 vòng, giá trị tại nút $i$ là $S_{\mathrm{PPR}}(u,i)$.}{(iii) After 30 iterations, the value at node $i$ is $S_{\mathrm{PPR}}(u,i)$.}\\[4pt]
+\tikz[baseline=-3pt]{\draw[w](0,0)--(0.6,0);}~\LANG{đường đi minh họa: $u\to i_1\to u'\to i_2$}{example walk: $u\to i_1\to u'\to i_2$}};
+\end{scope}
+\end{tikzpicture}
+\caption{\LANG{Đồ thị dị thể người dùng--sản phẩm--khía cạnh và luồng Personalized PageRank (minh họa, không phải dữ liệu thật). Khi $\lambda=0$, các cạnh nét đứt biến mất và đồ thị chỉ còn người dùng--sản phẩm.}%
+{The heterogeneous user--item--aspect graph and the Personalized PageRank flow (schematic, not real data). With $\lambda=0$ the dashed edges vanish and only the user--item graph remains.}}
+\label{fig:graph}
+\end{figure}

@@ -1,0 +1,19 @@
+\begin{table}[tb]
+\centering\small
+\caption{\LANG{Không gian tham số và giá trị được chọn cho các mô hình nền (theo NDCG@10 trên validation).}%
+{Search spaces and selected values for the backbones (by validation NDCG@10).}}
+\label{tab:params}
+\begin{tabularx}{\textwidth}{@{}lYl@{}}
+\toprule
+\LANG{Mô hình}{Model} & \LANG{Lưới tìm kiếm}{Search grid} & \LANG{Giá trị chọn}{Selected} \\
+\midrule
+BPR-MF & \LANG{tốc độ học}{learning rate} $\in\{10^{-3},5\cdot10^{-3}\}$; L2 $\in\{10^{-4},10^{-5}\}$ & $10^{-3}$; $10^{-5}$; \LANG{115 epoch}{115 epochs} \\
+LightGCN & \LANG{số lớp}{layers} $\in\{2,3\}$; L2 $\in\{10^{-4},10^{-5}\}$ & \LANG{3 lớp}{3 layers}; $10^{-4}$; \LANG{50 epoch}{50 epochs} \\
+CAGED & $\varepsilon\in\{\V{0.001}\LANG{;\,}{,}\V{0.01}\LANG{;\,}{,}\V{0.1}\}$; $\beta_{\mathrm{KL}}\in\{0,1\}$ & \V{0.001}; 0; \LANG{50 epoch}{50 epochs} \\
+LightCCF, Test 1 & $\tau\in\{\V{0.20}\LANG{;\,}{,}\V{0.24}\LANG{;\,}{,}\V{0.28}\}$; $\alpha\in\{\V{0.5}\LANG{;\,}{,}1\LANG{;\,}{,}5\}$ & \V{0.28}; 5; \LANG{45 epoch}{45 epochs} \\
+LightCCF, Test 2 & \LANG{thêm 9 điểm, tới $\tau=\V{0.36}$, $\alpha=10$}{9 further points, up to $\tau=\V{0.36}$, $\alpha=10$} & \V{0.36}; 10; \LANG{45 epoch}{45 epochs} \\
+\midrule
+\LANG{Dùng chung}{Shared} & \multicolumn{2}{>{\raggedright\arraybackslash}p{11.6cm}@{}}{\LANG{64 chiều; Adam; batch \V{4096}; một mẫu âm đều; dừng sớm sau 6 lần chấm (mỗi 5 epoch) không tăng}{64 dimensions; Adam; batch \V{4096}; one uniform negative; early stopping after 6 checks (every 5 epochs)}} \\
+\bottomrule
+\end{tabularx}
+\end{table}

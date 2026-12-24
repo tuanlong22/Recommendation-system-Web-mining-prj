@@ -1,0 +1,20 @@
+\begin{table}[tb]
+\centering\small
+\caption{\LANG{Kết luận cho các giả thuyết và dự đoán đã ghi trước.}{Verdicts on the hypotheses and predictions stated in advance.}}
+\label{tab:hypotheses}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{2.35cm}Y@{}}
+\toprule
+ & \LANG{Nội dung}{Statement} & \LANG{Kết luận}{Verdict} & \LANG{Căn cứ chính}{Main evidence} \\
+\midrule
+H1 & \LANG{Baseline kém hẳn ở nhóm thưa}{Baselines are far worse on sparse items} & \LANG{Ủng hộ}{Supported} & \LANG{NDCG@10 nhóm thưa $\le$ \V{0.0003}, nhóm dày tới \V{0.0203} (Test 1)}{Sparse NDCG@10 $\le$ \V{0.0003} against up to \V{0.0203} on dense items (Test 1)} \\
+H2 & \LANG{PPR chỉ cải thiện ít}{PPR helps only a little} & \LANG{Ủng hộ một phần}{Partly supported} & \LANG{Nhỏ trên Test 1 (\V{+0.0004}), lớn hơn trên Test 2 (\V{+0.0015}); cả hai có ý nghĩa}{Small on Test 1 (\V{+0.0004}), larger on Test 2 (\V{+0.0015}); both significant} \\
+H3 & \LANG{Khía cạnh giúp nhóm thưa nhiều hơn nhóm dày}{Aspects help sparse items more than dense ones} & \LANG{Không ủng hộ}{Not supported} & \LANG{C không hơn B, D không hơn A ở nhóm thưa}{C does not beat B, nor D beat A, on sparse items} \\
+H4 & \LANG{E tốt nhất ở nhóm thưa, ngang A ở nhóm dày}{E is best on sparse items and on par with A on dense ones} & \LANG{Không ủng hộ}{Not supported} & \LANG{Recall@100 thưa, E $-$ A: \V{+0.0005}, khoảng chứa 0}{Sparse Recall@100, E $-$ A: \V{+0.0005}, interval includes 0} \\
+H5 & \LANG{Từ điển có precision cao hơn recall}{The lexicon has higher precision than recall} & \LANG{Bác bỏ}{Rejected} & \LANG{P $<$ R trên cả hai tập nhãn độc lập}{P $<$ R on both independent labelled sets} \\
+H6 & \LANG{Khớp sở thích hơn chất lượng chung ở nhóm thưa}{Matching beats general quality on sparse items} & \LANG{Không ủng hộ}{Not supported} & \LANG{D và D$'$ không khác nhau có ý nghĩa ở nhóm thưa trên cả hai tập test}{D and D$'$ do not differ significantly on sparse items in either test set} \\
+\midrule
+P1 & \LANG{PPR giúp LightCCF ít hơn LightGCN}{PPR helps LightCCF less than LightGCN} & \LANG{Phù hợp}{Consistent} & \LANG{Hiệu của hai hiệu, NDCG@10: \V{-0.0010}, có ý nghĩa}{Difference-in-differences, NDCG@10: \V{-0.0010}, significant} \\
+P2 & \LANG{Khía cạnh không giúp ở cả hai mô hình nền}{Aspects help neither backbone} & \LANG{Phù hợp}{Consistent} & \LANG{E-new kém B-new; LCCF-E không khác LCCF-B}{E-new is worse than B-new; LCCF-E does not differ from LCCF-B} \\
+\bottomrule
+\end{tabularx}
+\end{table}

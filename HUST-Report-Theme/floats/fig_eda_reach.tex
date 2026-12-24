@@ -1,0 +1,19 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[report, width=13.5cm, height=3.9cm, xbar stacked, /pgf/bar width=11pt, xmin=0, xmax=100,
+  ytick={0,1,2}, yticklabels={Validation,Test 1,Test 2}, y dir=reverse, enlarge y limits=0.28, ytick style={draw=none},
+  xlabel={\LANG{Tỷ lệ người dùng được chấm (\%)}{Share of evaluated users (\%)}},
+  nodes near coords={\pgfmathprintnumber[fixed,fixed zerofill,precision=1]{\pgfplotspointmeta}},
+  every node near coord/.append style={font=\scriptsize,text=white},
+  legend style={at={(0.5,-0.55)},anchor=north}, legend columns=3]
+\addplot[fill=cBlue,draw=white,line width=0.8pt] table[x=all,y=idx]{generated/eda_reach.dat};
+\addplot[fill=cOrange,draw=white,line width=0.8pt,every node near coord/.append style={text=cInk}] table[x=mixed,y=idx]{generated/eda_reach.dat};
+\addplot[fill=cGray,draw=white,line width=0.8pt,every node near coord/.append style={text=cInk}] table[x=none,y=idx]{generated/eda_reach.dat};
+\legend{\LANG{Mọi lượt mua đều gợi ý được}{All purchases reachable},\LANG{Chỉ một phần}{Partly reachable},\LANG{Không lượt nào}{None reachable}}
+\end{axis}
+\end{tikzpicture}
+\caption{\LANG{Người dùng được chấm chia theo việc sản phẩm họ mua đã có trong dữ liệu học hay chưa. Một lượt mua gợi ý được khi sản phẩm có ít nhất một tương tác trước mốc chia. Nguồn: tính toán của nhóm từ Amazon Reviews 2023~\cite{hou2024bridging}.}%
+{Evaluated users by whether the items they bought already existed in the learning data. A purchase is reachable when its item has at least one interaction before the cut-off. Source: authors' computation from Amazon Reviews 2023~\cite{hou2024bridging}.}}
+\label{fig:eda-reach}
+\end{figure}

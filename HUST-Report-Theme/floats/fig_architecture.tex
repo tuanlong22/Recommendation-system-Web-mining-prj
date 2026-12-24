@@ -1,0 +1,26 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[node distance=0.55cm and 0.75cm]
+\node[box,fill=black!4,text width=2.35cm] (int) {\textbf{\LANG{Tương tác}{Interactions}}\\\LANG{ai mua gì}{who bought what}};
+\node[box,fill=black!4,text width=2.35cm,below=2.35cm of int] (rev) {\textbf{Review}\\\LANG{tiêu đề và nội dung}{title and text}};
+\node[box,draw=cBlue,fill=cBlue!8,text width=3.3cm,right=4.55cm of int,yshift=0.75cm] (lgcn) {\textbf{LightGCN}\\\LANG{học từ tương tác}{learned from interactions}};
+\node[box,draw=cAqua,fill=cAqua!10,text width=3.0cm,right=0.75cm of rev] (om) {\textbf{Opinion Mining}\\\LANG{từ điển, 11 khía cạnh}{lexicon, 11 aspects}\\\LANG{hồ sơ $w_u(a)$, $s_i(a)$}{profiles $w_u(a)$, $s_i(a)$}};
+\node[box,draw=cOrange,fill=cOrange!9,text width=3.3cm,below=0.5cm of lgcn] (ppr) {\textbf{Personalized PageRank}\\\LANG{đồ thị người dùng--sản phẩm--khía cạnh}{user--item--aspect graph}};
+\node[box,draw=cAqua,fill=cAqua!10,text width=3.3cm] (match) at (ppr |- om) {\textbf{\LANG{Điểm khớp khía cạnh}{Aspect matching}}\\$\sum_a w_u(a)\,s_i(a)$};
+\node[box,draw=HUSTRed,fill=HUSTRed!6,text width=2.55cm,right=1.05cm of ppr] (fus) {\textbf{\LANG{Gộp điểm}{Score fusion}}\\\LANG{z-score theo người dùng, trọng số $\beta$, $\gamma$}{per-user z-scores, weights $\beta$, $\gamma$}};
+\node[box,fill=black!4,text width=2.55cm] (out) at (fus |- match) {\textbf{\LANG{Xếp hạng top-10}{Top-10 ranking}}\\\LANG{kèm lời giải thích}{with explanations}};
+\draw[flow] (int.east) -- ++(0.5,0) |- (lgcn.west);
+\draw[flow] ([yshift=-4pt]int.east) -- ++(0.5,0) |- (ppr.west);
+\draw[flow] (rev) -- (om);
+\draw[flow] (om.north) |- ([yshift=-9pt]ppr.west);
+\draw[flow] (om) -- (match);
+\draw[flow] (lgcn.east) -| node[pos=0.25,above,font=\scriptsize]{$S_{\mathrm{CF}}$} (fus.north);
+\draw[flow] (ppr) -- node[above,font=\scriptsize]{$S_{\mathrm{PPR}}$} (fus);
+\draw[flow] (match.east) -- ++(0.3,0) |- node[pos=0.25,right,font=\scriptsize]{$S_{\mathrm{Asp}}$} ([yshift=-9pt]fus.west);
+\draw[flow] (fus) -- (out);
+\draw[flow,dashed] (om.south) -- ++(0,-0.3) -| node[pos=0.25,below,font=\scriptsize]{\LANG{câu bằng chứng}{evidence sentences}} (out.south);
+\end{tikzpicture}
+\caption{\LANG{Kiến trúc AspectRec. Chỉ mô hình lọc cộng tác (LightGCN) cần huấn luyện; Opinion Mining, Personalized PageRank và điểm khớp khía cạnh đều tất định. Đường nét đứt chỉ phục vụ lời giải thích, không ảnh hưởng điểm xếp hạng.}%
+{AspectRec architecture. Only the collaborative-filtering model (LightGCN) is trained; opinion mining, Personalized PageRank and aspect matching are deterministic. The dashed path serves explanations only and does not affect the ranking score.}}
+\label{fig:arch}
+\end{figure}

@@ -1,0 +1,18 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[report, width=14.5cm, height=5cm, ybar=1.5pt, /pgf/bar width=9pt, ymin=0, ymax=60, ymajorgrids,
+  xtick={0,...,6}, xticklabels={1,2,3,4,5,6--10,$>$10}, xtick style={draw=none}, enlarge x limits=0.09,
+  xlabel={\LANG{Số lượt mua của một người dùng trong giai đoạn đánh giá}{Purchases per user in the evaluation period}},
+  ylabel={\LANG{Tỷ lệ người dùng (\%)}{Share of users (\%)}},
+  legend pos=north east, legend image code/.code={\draw[#1] (0cm,-0.08cm) rectangle (0.24cm,0.12cm);}]
+\addplot[fill=cBlue,draw=none] table[x=idx,y=val]{generated/eda_truth_hist.dat};
+\addplot[fill=cOrange,draw=none] table[x=idx,y=test1]{generated/eda_truth_hist.dat};
+\addplot[fill=cAqua,draw=none] table[x=idx,y=test2]{generated/eda_truth_hist.dat};
+\legend{Validation ($n=\V{12036}$),Test 1 ($n=\V{11650}$),Test 2 ($n=\V{3206}$)}
+\end{axis}
+\end{tikzpicture}
+\caption{\LANG{Phân bố số lượt mua của mỗi người dùng được chấm. Hai cột cuối gộp khoảng 6--10 và trên 10 lượt. Nguồn: tính toán của nhóm từ Amazon Reviews 2023~\cite{hou2024bridging}.}%
+{Distribution of the number of purchases per evaluated user. The last two bins pool 6--10 and more than 10 purchases. Source: authors' computation from Amazon Reviews 2023~\cite{hou2024bridging}.}}
+\label{fig:eda-hist}
+\end{figure}

@@ -1,0 +1,15 @@
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[report, width=11.5cm, height=6.4cm, xmin=0, xmax=1, ymin=-0.6, ymax=10.6, ymajorgrids, ytick={0,...,10},
+  yticklabels={Camera,\LANG{Hiệu năng}{Performance},\LANG{Màn hình}{Display},\LANG{Lắp đặt}{Installation},\LANG{Giá/giá trị}{Price/value},\LANG{Tương thích/vừa vặn}{Compatibility/fit},\LANG{Độ bám/giữ}{Grip/hold},\LANG{Thiết kế}{Design},\LANG{Bảo vệ}{Protection},\LANG{Độ bền}{Durability},\LANG{Pin}{Battery}},
+  ytick style={draw=none}, xlabel={\LANG{F1 phát hiện khía cạnh}{Aspect detection F1}}, legend style={at={(1.02,0.5)},anchor=west}]
+\addplot[only marks,mark=*,mark size=2.6pt,cBlue] table[x=f1,y=y]{generated/aspect_f1.dat};
+\addplot[only marks,mark=square*,mark size=2.3pt,cOrange] table[x=f2,y=y]{generated/aspect_f1.dat};
+\legend{\goldTest,\goldGtwo}
+\end{axis}
+\end{tikzpicture}
+\caption{\LANG{F1 phát hiện từng khía cạnh trên hai tập nhãn độc lập. Hiệu năng không xuất hiện trong nhãn và dự đoán ở đợt 2 nên không có điểm. Camera, Màn hình và Hiệu năng có tối đa 4 nhãn mỗi tập.}%
+{Per-aspect detection F1 on two independent labelled sets. Performance occurs in neither the labels nor the predictions of Round 2, hence no point. Camera, Display and Performance have at most 4 labels per set.}}
+\label{fig:aspect}
+\end{figure}
