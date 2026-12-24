@@ -1,0 +1,140 @@
+Mã,Nhóm vi?c,Công vi?c,??u ra c?n có,Ph? trách,Review,?u tiên,B?t ??u,H?n,Tr?ng thái,% xong,Nhánh / PR,Ngày xong,Ghi chú,Quá h?n,H??ng d?n cách làm
+T01,H? t?ng,"T?o repo GitHub, push code, b?t quy?n Read and write cho Actions, b?o v? nhánh main",Repo có CI xanh trên main,Long,D??ng,P0,13/12/2026,14/12/2026,Ch?a b?t ??u,0%,,,Các b??c ? cu?i CONTRIBUTING.md,,
+T02,H? t?ng,"M?i thành viên vào repo; m?i ng??i clone và ch?y test, demo theo README",C? 5 ng??i báo ch?y ???c trong nhóm chat,Long,,P0,14/12/2026,15/12/2026,Ch?a b?t ??u,0%,,,Ai g?p l?i thì m? issue theo m?u Báo l?i,,
+T03,H? t?ng,Tri?n khai demo lên Streamlit Community Cloud t? nhánh demo-live,"Link demo công khai, ghi vào README",S?n,Long,P1,15/12/2026,17/12/2026,Ch?a b?t ??u,0%,,,C?n T01 xong ?? CD t?o nhánh demo-live,,
+T04,Báo cáo,"Ch?n m?u trình bày (theo m?u c?a khoa n?u có), d?ng khung file báo cáo cu?i","File khung có bìa, m?c l?c, sáu ph?n, m?c phân công, tài li?u tham kh?o",Linh,Long,P0,13/12/2026,15/12/2026,?ang làm,0%,,,Linh gi? file; ng??i khác góp ý b?ng comment,,
+T05,Báo cáo,"Rà soát, biên t?p ph?n 1 Bài toán và ph?n 2 Motivation","PR s?a bao_cao/01_bai_toan.md, 02_motivation.md",Trang,Linh,P1,14/12/2026,17/12/2026,Ch?a b?t ??u,0%,,,,,
+T06,Báo cáo,Rà soát ph?n 3 Baseline và ph?n 5 ?ánh giá: ??i chi?u t?ng con s? v?i results/,Danh sách s? sai (n?u có) và PR s?a,D??ng,Long,P0,14/12/2026,17/12/2026,Ch?a b?t ??u,0%,,,M?i con s? ph?i tìm ???c trong results/kaggle_2026-12-12/,,
+T07,Báo cáo,Rà soát m?c 4.2 Opinion Mining: ??i chi?u B?ng 1 v?i gold/ và B?ng 5 v?i gold/giai_thich/,"PR s?a bao_cao/04_de_xuat.md, 05_danh_gia.md (m?c 5.6)",Trang,Long,P1,14/12/2026,17/12/2026,Ch?a b?t ??u,0%,,,,,
+T08,Báo cáo,"Rà soát m?c 4.3–4.7: h? s? khía c?nh, PPR, g?p ?i?m, l?i gi?i thích, cài ??t",PR s?a bao_cao/04_de_xuat.md,Long,D??ng,P1,14/12/2026,17/12/2026,Ch?a b?t ??u,0%,,,,,
+T09,Báo cáo,Rà soát ph?n 6 Demo; ch?p l?i ?nh n?u demo thay ??i,PR s?a bao_cao/06_demo.md và bao_cao/hinh_demo/,S?n,Trang,P1,16/12/2026,18/12/2026,Ch?a b?t ??u,0%,,,Làm sau T21 ?? ?nh có ngày ?ã rút g?n,,
+T10,Báo cáo,"Vi?t tóm t?t (abstract), ph?n K?t lu?n và H??ng phát tri?n",?o?n v?n ??a vào báo cáo cu?i,Trang,Linh,P1,16/12/2026,19/12/2026,Ch?a b?t ??u,0%,,,"H??ng phát tri?n: ch?n ? theo nhóm th?a, s?a lu?t V?a v?n, so sánh v?i ABSA ho?c LLM",,
+T11,Báo cáo,Chu?n hóa tài li?u tham kh?o và trích d?n trong toàn bài,Danh m?c tài li?u tham kh?o theo m?t chu?n (IEEE ho?c APA),Linh,Long,P1,16/12/2026,19/12/2026,Ch?a b?t ??u,0%,,,Ngu?n: m?c 15 c?a ?? xu?t,,
+T12,Báo cáo,Vi?t m?c phân công và ?óng góp c?a t?ng thành viên,B?ng phân công trong báo cáo cu?i,Long,Linh,P1,21/12/2026,23/12/2026,Ch?a b?t ??u,0%,,,L?y t? chính b?ng theo dõi này,,
+T13,Báo cáo,"Ghép sáu ph?n vào file cu?i, ?ánh s? hình và b?ng, ??nh d?ng, xu?t PDF",Báo cáo PDF b?n hoàn ch?nh,Linh,D??ng,P0,21/12/2026,24/12/2026,Ch?a b?t ??u,0%,,,Vi?c n?ng nh?t c?a báo cáo; c?n T05–T12 xong tr??c,,
+T14,Báo cáo,"??c chéo toàn b? báo cáo PDF, th?ng nh?t thu?t ng? và cách vi?t s?",Danh sách góp ý g?i Linh,D??ng,,P1,24/12/2026,25/12/2026,Ch?a b?t ??u,0%,,,Thu?t ng? th?ng nh?t ? CLAUDE.md,,
+T15,Slide,"Dàn ý slide, chia th?i l??ng và ph?n trình bày cho t?ng ng??i",Dàn ý và phân vai,Linh,Long,P0,16/12/2026,19/12/2026,Ch?a b?t ??u,0%,,,Linh gi? file slide,,
+T16,Slide,Slide ph?n Bài toán và Motivation,Các slide trong file chung,S?n,Linh,P1,21/12/2026,24/12/2026,Ch?a b?t ??u,0%,,,,,
+T17,Slide,"Slide ph?n Opinion Mining (t? ?i?n, lu?t, B?ng 1, l?i th??ng g?p)",Các slide trong file chung,Trang,Linh,P1,21/12/2026,24/12/2026,Ch?a b?t ??u,0%,,,,,
+T18,Slide,"Slide ph?n G?i ý: LightGCN, PPR trên ?? th?, g?p ?i?m, l?i gi?i thích",Các slide trong file chung,Long,Linh,P1,21/12/2026,24/12/2026,Ch?a b?t ??u,0%,,,,,
+T19,Slide,"Slide ph?n K?t qu?: B?ng 2, Hình 1–3, k?t lu?n H1–H6",Các slide trong file chung,D??ng,Long,P1,21/12/2026,24/12/2026,Ch?a b?t ??u,0%,,,,,
+T20,Demo,Quay video demo d? phòng 2–3 phút,"File video, link trong README",S?n,Long,P1,22/12/2026,24/12/2026,Ch?a b?t ??u,0%,,,Dùng khi m?ng lúc b?o v? không ?n,,
+T21,Demo,Rút g?n th?i ?i?m chia d? li?u hi?n th? ? thanh bên demo,PR s?a demo/app.py,S?n,Long,P2,14/12/2026,16/12/2026,Ch?a b?t ??u,0%,,,,,
+T22,Demo,(Tùy ch?n) Hi?n tên s?n ph?m thay cho mã ASIN b?ng metadata Amazon Reviews 2023,PR s?a demo và schema,S?n,Long,P2,17/12/2026,21/12/2026,Ch?a b?t ??u,0%,,,B? n?u thi?u th?i gian,,
+T23,D? li?u,Gõ l?i ghi chú có d?u trong gold/giai_thich/cham_giai_thich_B.xlsx,File B có ghi chú ti?ng Vi?t ?úng,Long,,P2,14/12/2026,18/12/2026,Ch?a b?t ??u,0%,,,Long nh? ng??i ?ã ch?m file B; ch? s?a c?t ghi_chu,,
+T24,Ki?m tra,"Ki?m tra tái l?p trên máy s?ch: clone repo, ch?y test, m? demo, v? l?i Hình 1–3",K?t qu? ghi trong m?t issue,D??ng,Long,P1,15/12/2026,18/12/2026,Ch?a b?t ??u,0%,,,Báo m?i b??c README ch?a rõ,,
+T26,Thuy?t trình,So?n b? câu h?i d? ki?n khi b?o v? và câu tr? l?i,File Q&A chung,Trang,Long,P1,22/12/2026,25/12/2026,Ch?a b?t ??u,0%,,,"Ví d?: vì sao không dùng LLM, vì sao khía c?nh không giúp",,
+T27,Thuy?t trình,"T?p d??t c? nhóm, b?m gi?, ch?nh slide",M?t bu?i t?p ?? 5 ng??i,Long,,P0,25/12/2026,26/12/2026,Ch?a b?t ??u,0%,,,,,
+T28,N?p bài,"N?p báo cáo PDF, slide, link repo và link demo",Xác nh?n ?ã n?p,Long,,P0,27/12/2026,27/12/2026,Ch?a b?t ??u,0%,,,,,
+R01,Thí nghi?m 2,"D?ng t?p test 2 (tháng 4/2023), gói d? li?u và notebook Kaggle; vi?t khung giao th?c","Script, notebook, results/thi_nghiem_2/giao_thuc.md",Long,D??ng,P0,13/12/2026,15/12/2026,Ch?a b?t ??u,0%,,,Chia s? Dataset Kaggle cho c? nhóm. Chi ti?t: docs/KE_HOACH_THI_NGHIEM_2.md m?c R01,,"Vi?c này Long làm; các vi?c khác ?ang ch? ??u ra c?a R01.
+1. Script d?ng test 2: scripts/15_make_test2.py ??c data/interim/interactions_all.pkl, l?y t??ng tác 1/4–30/4/2023, gi? ?úng cách l?c c?a ??t 1 (kh? trùng l?p, ch? ng??i dùng ?ã có trong c?a s?, b? c?p ?ã mua). Có test cho ph?n l?c.
+2. Gói d? li?u Kaggle m?i: thêm stage_test2 (h? s? khía c?nh và review_aspects d?ng trên d? li?u ??n 31/3/2023) vào aspectrec_colab.zip.
+3. Notebook sinh t? scripts/make_notebook.py: (a) l??i ? m? r?ng trên validation cho R02, (b) ch?y thêm seed cho R03, (c) ? theo nhóm ng??i dùng cho R07, (d) ch?y test 2 cho R10. Không s?a .ipynb b?ng tay.
+4. File gán nhãn G2: ch?y scripts/08_make_gold.py v?i seed khác 42, lo?i 100 review c?, xu?t 60 review vào gold/g2/ (nhan_A.xlsx 60 dòng, nhan_B.xlsx 30 dòng chung).
+5. Khung results/thi_nghiem_2/giao_thuc.md: các m?c ?? tr?ng cho ?, quy t?c ch?n ?, phiên b?n lu?t, bi?n th? h? s?, b? l?c l?i gi?i thích, mã commit.
+6. Trên Kaggle: m? Dataset aspectrec_colab ? New Version ? t?i gói m?i; Settings ? Sharing ? thêm tài kho?n Kaggle c?a 4 b?n (quy?n xem).
+7. Ch?y ruff check . và pytest -q, m? PR exp/R01-dung-test-2; g?i nhóm link Dataset.
+Xong khi: c? 4 b?n m? ???c Dataset, có gold/g2/ trong repo và notebook (a) ch?y ???c."
+R02,Thí nghi?m 2,"So 3 chi?n l??c ch?n ? trên validation (NDCG toàn b?, Recall@100 th?a, m?c tiêu k?t h?p ? = 0.5); m? r?ng l??i ? thêm 2 và 4","B?ng so sánh, hình ?, quy t?c ch?n ? ghi vào giao th?c",D??ng,Long,P0,13/12/2026,18/12/2026,Ch?a b?t ??u,0%,,,Ph?n ??u tính ???c ngay t? results/kaggle_2026-12-12/fusion_val_all.csv. Không nhìn test 1 khi ch?n,,"Tr??c khi làm: ??c docs/KE_HOACH_THI_NGHIEM_2.md (m?c 2 Giao th?c và m?c c?a vi?c này). Cài môi tr??ng: clone repo, ch?y pip install -r requirements.txt -r requirements-dev.txt, r?i pytest -q ?? ch?c m?i test qua.
+D? li?u: results/kaggle_2026-12-12/fusion_val_all.csv (k?t qu? trên validation, 137 t? h?p). C?t config (A, B, C, D, D', E…), beta, gamma, lam, k và các ch? s? theo nhóm: ""ndcg@10 all"", ""ndcg@10 dense"", ""recall@100 sparse"", ""hits@10 sparse""…
+1. Tr??c khi tính b?t c? gì: ghi vào results/thi_nghiem_2/giao_thuc.md ? = 0.5 và công th?c J(?) = 0.5 · NDCG@10_dày / NDCG@10_dày(A) + 0.5 · Recall@100_th?a / Recall@100_th?a(A). Commit ph?n này tr??c.
+2. Vi?t scripts/16_chon_beta.py: l?c config B (c? 4 giá tr? ?), l?y giá tr? c?a A t? dòng config = ""A"". Ch?n theo 3 chi?n l??c: (a) l?n nh?t ""ndcg@10 all"", (b) l?n nh?t ""recall@100 sparse"", (c) l?n nh?t J. Hòa thì ch?n ? nh? h?n. Làm l?i t??ng t? cho config E (thêm ?, k).
+3. V? hình b?ng plotly nh? scripts/14_figures.py: hai hình nh? c?nh nhau, m?t hình NDCG@10 nhóm dày theo ?, m?t hình Recall@100 nhóm th?a theo ? (không dùng hai tr?c y trên m?t hình). ?ánh d?u ? mà m?i chi?n l??c ch?n. Xu?t HTML và PNG vào results/thi_nghiem_2/chon_beta/.
+4. Chi?n l??c (b) ?ang ch?n ? = 1, ?úng mép l??i. Khi R01 xong, ch?y notebook l??i m? r?ng (? = 2 và 4) trên Kaggle b?ng Save Version ? Save & Run All (Commit), t?i file k?t qu? v? results/thi_nghiem_2/chon_beta/, r?i ch?y l?i b??c 2–3 trên l??i ??y ??.
+5. Ghi quy t?c cu?i (chi?n l??c nào, ? bao nhiêu cho B và E) vào giao_thuc.md, kèm m?t ?o?n gi?i thích vì sao ch?n chi?n l??c ?ó.
+6. M? PR exp/R02-chon-beta, Long review.
+Không ???c: m? bang2_test.csv, bootstrap_test.csv hay th? m?c bo_sung/ khi ch?n chi?n l??c. Ch? dùng s? trên validation."
+R03,Thí nghi?m 2,"?? ?n ??nh theo seed: LightGCN thêm 2 seed, ch?m A, B, B*, E, E* v?i tham s? ?ã ch?t; ghi th?i gian ch?y và GPU","results/thi_nghiem_2/on_dinh_seed/, b?ng mean ± std, ?o?n cho m?c 5.7",D??ng,Long,P1,15/12/2026,19/12/2026,Ch?a b?t ??u,0%,,,Thay cho T25 c?. Ch? LightGCN là ng?u nhiên; không ch?n l?i tham s?,,"Tr??c khi làm: ??c docs/KE_HOACH_THI_NGHIEM_2.md (m?c 2 Giao th?c và m?c c?a vi?c này). Cài môi tr??ng: clone repo, ch?y pip install -r requirements.txt -r requirements-dev.txt, r?i pytest -q ?? ch?c m?i test qua.
+Ch? ph?n h?c LightGCN là ng?u nhiên (kh?i t?o embedding, l?y m?u âm). Opinion Mining, h? s? khía c?nh và PPR là t?t ??nh nên không c?n ??i seed ? ?ó.
+1. ??i notebook ""thêm seed"" t? R01. L?n ch?y chính ?ã dùng seed 0 (scripts/11_train_cf.py --seed 0); ch?y thêm seed 1 và 2, c?u hình gi? nguyên: 3 l?p, lr 0.001, reg 0.0001, s? epoch theo results/kaggle_2026-12-12/chosen_baselines.json.
+2. Tham s? g?p ?i?m l?y s?n, không ch?n l?i: A, B, E t? results/kaggle_2026-12-12/params_val.json; B* và E* (? = 1) t? results/kaggle_2026-12-12/bo_sung/bang_bo_sung_test.csv.
+3. Trên Kaggle: GPU T4 x2, Save Version ? Save & Run All (Commit). T?i k?t qu? v? results/thi_nghiem_2/on_dinh_seed/.
+4. Tính trung bình ± ?? l?ch chu?n (ddof = 1, n = 3 seed) cho NDCG@10, Recall@20, Recall@100, Recall@100 nhóm th?a, NDCG@10 nhóm dày, trên validation và test 1. Seed 0 l?y t? k?t qu? c?.
+5. Ki?m tra th? h?ng: v?i t?ng seed, x?p A, B, B*, E, E* theo NDCG@10 và theo Recall@100 th?a; th? t? có gi? nguyên qua 3 seed không. So ?? l?ch chu?n gi?a các seed v?i ?? r?ng kho?ng tin c?y bootstrap trong bootstrap_test.csv.
+6. Ghi th?i gian ch?y t?ng b??c (notebook in s? phút) và lo?i GPU vào results/thi_nghiem_2/on_dinh_seed/README.md.
+7. Vi?t m?t ?o?n cho m?c 5.7 c?a báo cáo (bao_cao/05_danh_gia.md), ghi rõ ?ây là phân tích ?? ?n ??nh, không ch?n l?i tham s?. M? PR exp/R03-on-dinh-seed."
+R04,Thí nghi?m 2,Phân lo?i l?i Opinion Mining theo khía c?nh; vi?t lu?t v4 kèm test; ch?m v3 và v4 trên gold G2 m?t l?n,"B?ng phân lo?i l?i, PR lu?t v4, b?ng F1 theo khía c?nh",Trang,Long,P1,13/12/2026,20/12/2026,Ch?a b?t ??u,0%,,,Không s?a lu?t theo l?i trên test 70 review c? hay trên G2. Ph?n ch?m G2 ??i R05,,"Tr??c khi làm: ??c docs/KE_HOACH_THI_NGHIEM_2.md (m?c 2 Giao th?c và m?c c?a vi?c này). Cài môi tr??ng: clone repo, ch?y pip install -r requirements.txt -r requirements-dev.txt, r?i pytest -q ?? ch?c m?i test qua.
+Code c?n ??c: aspectrec/aspects.py (11 khía c?nh, t? khóa, danh sách c?m b? qua, LEXICON_VERSION), aspectrec/opinion.py (hàm extract và các lu?t ph? ??nh, l?c giao hàng), tests/test_opinion.py. Th? nhanh m?t câu: python -c ""from aspectrec.opinion import extract; print(extract('It fits nicely in my purse'))""
+1. Gom l?i t? các ngu?n ???c phép: gold/loi_dev.csv (c?t loai_loi: b? sót, th?a, sai c?m xúc), c?t ghi_chu trong gold/giai_thich/cham_giai_thich_A.xlsx và _B.xlsx. KHÔNG dùng gold/loi_test.csv.
+2. L?p b?ng phân lo?i l?i results/thi_nghiem_2/loi_opinion/phan_loai_loi.csv, c?t: loai_loi, khia_canh, vi_du, so_lan, huong_sua, sua_bang_luat (có/không). Các lo?i ?ã bi?t: ngh?a khác c?a t? khóa (""fits nicely in your purse""), câu mô t? b? hi?u thành khen (""supports fast wireless charging""), tên ph? ki?n b? nh?n là khía c?nh (""screen saver""), khía c?nh ?n (""prongs are too short"").
+3. Tr??c khi s?a, ghi vào giao_thuc.md quy t?c ch?n: ""dùng v4 n?u F1 phát hi?n khía c?nh trên G2 c?a v4 không th?p h?n v3"".
+4. V?i m?i lo?i s?a ???c b?ng lu?t: vi?t test tr??c trong tests/test_opinion.py, g?m m?t câu lu?t ph?i x? lý ?úng và m?t câu ph?n ví d? mà lu?t không ???c b?t nh?m. Sau ?ó m?i s?a aspects.py ho?c opinion.py. ??i LEXICON_VERSION = ""v4"".
+5. Ch?y pytest -q, ruff check ., r?i python scripts/09_eval_gold.py gold --split dev: F1 trên dev không ???c gi?m.
+6. Khi R05 xong (gold/g2/ có ?? nhãn): ch?m G2 ?úng m?t l?n cho c? hai phiên b?n. Ch?y python scripts/09_eval_gold.py gold/g2 --split all trên nhánh main (v3), r?i trên nhánh c?a b?n (v4). L?u hai b?ng theo khía c?nh mà script in ra vào results/thi_nghiem_2/loi_opinion/.
+7. M? PR feat/R04-luat-v4, Long review. Sau khi merge, Long ch?y l?i scripts/07_opinion_mining.py trên toàn b? review (c?n data/, ch? máy Long có).
+Không ???c: s?a ti?p lu?t sau khi ?ã th?y k?t qu? G2."
+R05a,Thí nghi?m 2,Gán nhãn gold G2: file A (60 review m?i),gold/g2/nhan_A.xlsx,Linh,,P1,14/12/2026,16/12/2026,Ch?a b?t ??u,0%,,,"Làm ??c l?p v?i R05b. Theo gold/HUONG_DAN_GAN_NHAN.md, kho?ng 45 phút",,"1. ??c gold/HUONG_DAN_GAN_NHAN.md: ??nh ngh?a 11 khía c?nh, c?t ""Không g?m"" ?? phân bi?t các c?p d? nh?m (?? b?n và B?o v?, V?a v?n và ?? bám…), 10 quy t?c và ví d?.
+2. ??i R01 t?o gold/g2/nhan_A.xlsx (60 review). M?i dòng m?t review; ? m?i c?t khía c?nh ch?n + (khen), - (chê) ho?c 0 (nh?c nh?ng không khen chê). Review không nói t?i khía c?nh nào thì ?? tr?ng c? dòng.
+3. Gán ??c l?p: không bàn v?i S?n cho ??n khi c? hai xong, không ch?y b? trích c?a máy lên các review này. Không ch?c thì v?n ch?n, r?i ghi lý do vào c?t ghi chú.
+4. Không s?a c?t khác, không s?p x?p l?i dòng, gi? tên file và ??nh d?ng .xlsx. Gán trên Google Sheets thì t?i v? b?ng File ? Download ? Microsoft Excel.
+5. Commit lên nhánh data/R05-gan-nhan-g2-a và m? PR, ho?c g?i file cho Long.
+Th?i gian: kho?ng 45 phút."
+R05b,Thí nghi?m 2,Gán nhãn gold G2: file B (30 review chung ?? tính kappa),gold/g2/nhan_B.xlsx,S?n,,P1,14/12/2026,16/12/2026,Ch?a b?t ??u,0%,,,"Làm ??c l?p v?i R05a, kho?ng 25 phút",,"1. ??c gold/HUONG_DAN_GAN_NHAN.md: ??nh ngh?a 11 khía c?nh, c?t ""Không g?m"" ?? phân bi?t các c?p d? nh?m (?? b?n và B?o v?, V?a v?n và ?? bám…), 10 quy t?c và ví d?.
+2. ??i R01 t?o gold/g2/nhan_B.xlsx (30 review; c? 30 review này c?ng có trong file c?a Linh, ?? tính kappa). ? m?i c?t khía c?nh ch?n + (khen), - (chê) ho?c 0 (nh?c nh?ng không khen chê). Review không nói t?i khía c?nh nào thì ?? tr?ng c? dòng.
+3. Gán ??c l?p: không bàn v?i Linh cho ??n khi c? hai xong, không ch?y b? trích c?a máy lên các review này. Không ch?c thì v?n ch?n, r?i ghi lý do vào c?t ghi chú.
+4. Không s?a c?t khác, không s?p x?p l?i dòng, gi? tên file và ??nh d?ng .xlsx.
+5. Commit lên nhánh data/R05-gan-nhan-g2-b và m? PR, ho?c g?i file cho Long.
+Th?i gian: kho?ng 25 phút."
+R06,Thí nghi?m 2,"?ánh giá ch?t l??ng h? s? khía c?nh ng??i dùng: ?? khác nhau gi?a ng??i dùng, quan tâm và chi?u c?m xúc, ý ki?n trái chi?u, trùng l?p v?i PPR và ?? ph? bi?n",Báo cáo ng?n kèm hình; t?i ?a 2 bi?n th? h? s? ?? ch?m trên validation,Linh,Trang,P1,13/12/2026,19/12/2026,Ch?a b?t ??u,0%,,,Ch?y b?ng pandas trên máy cá nhân ho?c Kaggle CPU,,"Tr??c khi làm: ??c docs/KE_HOACH_THI_NGHIEM_2.md (m?c 2 Giao th?c và m?c c?a vi?c này). Cài môi tr??ng: clone repo, ch?y pip install -r requirements.txt -r requirements-dev.txt, r?i pytest -q ?? ch?c m?i test qua.
+D? li?u (Dataset Kaggle aspectrec_colab, th? m?c data/stage_val/ là giai ?o?n ch?n tham s?):
+• user_aspect.csv.gz: user_id, aspect, w, n_mention. w = w_u(a) là tf·idf chu?n hóa t?ng 1, ch? ?o m?c quan tâm, không phân bi?t khen hay chê (aspectrec/profiles.py, hàm user_profile).
+• item_aspect.csv.gz: item_id, aspect, n_pos, n_neg, n_neu. ?i?m s?n ph?m s_i(a) = (n_pos ? n_neg) / (n_pos + n_neg + n_neu + k), v?i k = 3.
+• data/stage_test/review_aspects.csv.gz: t?ng l?n nh?c khía c?nh (user_id, item_id, timestamp, aspect, polarity, evidence). Mu?n dùng cho giai ?o?n val thì l?c timestamp < 2023-01-21.
+• interactions_train.csv.gz, interactions_val.csv.gz.
+?i?m kh?p ?ang dùng: S_Aspect(u, i) = ?_a w_u(a) · s_i(a) (hàm aspect_match).
+1. Mô t? h? s?: bao nhiêu % ng??i dùng có h? s?, phân b? s? khía c?nh m?i ng??i, entropy c?a w theo ng??i dùng, khía c?nh nào ph? bi?n nh?t.
+2. H? s? có khác nhau gi?a ng??i dùng không: l?y m?u 2.000 ng??i (seed c? ??nh), tính cosine trung bình gi?a các c?p ng??i dùng và cosine gi?a t?ng ng??i v?i h? s? trung bình c?a c? t?p. N?u ai c?ng g?n h? s? trung bình thì h? s? ít cá nhân hóa.
+3. Quan tâm và chi?u c?m xúc: t? review_aspects tính t? l? chê c?a m?i (ng??i dùng, khía c?nh). Ki?m tra trên interactions_val: s?n ph?m ng??i dùng mua có s_i(a) cao h?n trung bình ? khía c?nh h? quan tâm nh?t không, tách theo ng??i hay khen và ng??i hay chê khía c?nh ?ó.
+4. Ý ki?n trái chi?u và h? s? m?ng: t? l? (ng??i dùng, khía c?nh) ch? có 1 l?n nh?c, t? l? v?a khen v?a chê. Ch?t tr??c m = 2 r?i th? co h? s? v? m?c trung bình: w' = n/(n+m)·w + m/(n+m)·w_trung_bình (n = s? review c?a ng??i dùng), xem b??c 2 thay ??i th? nào.
+5. Trùng v?i ?? ph? bi?n: t??ng quan Spearman gi?a s_i(a) và s? t??ng tác c?a s?n ph?m trong train. Ph?n so v?i ?i?m PPR c?n GPU: ghi l?i câu h?i, Long ch?y trong R10.
+6. Vi?t t?i ?a 2 bi?n th? h? s? d??i d?ng công th?c (ví d?: có co v? trung bình; t?ng tr?ng s? khía c?nh hay b? chê), g?i Long ch?m trên validation trong R10.
+??t code ? scripts/17_phan_tich_ho_so.py (???ng d?n d? li?u truy?n b?ng tham s?), k?t qu? và hình ? results/thi_nghiem_2/ho_so/, báo cáo ng?n ? results/thi_nghiem_2/ho_so/README.md. M? PR exp/R06-ho-so-khia-canh, Trang review."
+R07,Thí nghi?m 2,"? thích ?ng theo ?? th?a c?a ng??i dùng, ch?n trên validation","B?ng ? theo nhóm ng??i dùng, quy t?c ghi vào giao th?c",Long,D??ng,P2,15/12/2026,20/12/2026,Ch?a b?t ??u,0%,,,C?t ??u tiên n?u thi?u th?i gian,,"Tr??c khi làm: ??c docs/KE_HOACH_THI_NGHIEM_2.md (m?c 2 Giao th?c và m?c c?a vi?c này). Cài môi tr??ng: clone repo, ch?y pip install -r requirements.txt -r requirements-dev.txt, r?i pytest -q ?? ch?c m?i test qua.
+1. Tr??c khi ch?y: ch?t cách chia ng??i dùng theo s? t??ng tác trong train thành 3 nhóm, ranh gi?i là phân v? 33 và 67, ghi vào giao_thuc.md.
+2. Ch?y notebook ""? theo nhóm ng??i dùng"" (t? R01) trên validation: LightGCN + PPR v?i ? = 0, ? ? {0,1; 0,3; 0,5; 1; 2; 4}, ch?m riêng t?ng nhóm ng??i dùng.
+3. Ch?n ? cho t?ng nhóm theo ?úng quy t?c ch?n mà R02 ?ã ch?t.
+4. N?u ? ba nhóm g?n nh? nhau, ghi k?t lu?n ""không c?n ? thích ?ng"" và d?ng. N?u khác nhau rõ, th? thêm khía c?nh (E) cho nhóm có ? l?n nh?t.
+5. Ghi quy t?c vào giao_thuc.md, l?u k?t qu? ? results/thi_nghiem_2/beta_thich_ung/, PR exp/R07-beta-thich-ung.
+C?t vi?c này ??u tiên n?u thi?u th?i gian."
+R08,Thí nghi?m 2,"B? l?c l?i gi?i thích (b?ng ch?ng ?úng s?n ph?m, ?úng ngh?a khía c?nh, h?n ch? dùng l?i m?t câu); thêm B-new, E-new vào demo",PR s?a aspectrec/explain.py kèm test; PR s?a demo,S?n,Long,P1,13/12/2026,19/12/2026,Ch?a b?t ??u,0%,,,Phát tri?n trên 30 m?u ?ã ch?m ? results/kaggle_2026-12-12/giai_thich/,,"Tr??c khi làm: ??c docs/KE_HOACH_THI_NGHIEM_2.md (m?c 2 Giao th?c và m?c c?a vi?c này). Cài môi tr??ng: clone repo, ch?y pip install -r requirements.txt -r requirements-dev.txt, r?i pytest -q ?? ch?c m?i test qua.
+Code c?n ??c: aspectrec/explain.py (hàm explain ch?n khía c?nh có w_u(a)·s_i(a) l?n nh?t v?i s_i(a) > 0 và có câu b?ng ch?ng d??ng), demo/app.py dòng g?i explain(...), các test v? explain trong tests/test_core.py, aspectrec/schema.py (danh sách MODELS mà demo hi?n th?).
+1. ??c 30 m?u ?ã ch?m: gold/giai_thich/cham_giai_thich_A.xlsx và _B.xlsx (c?t bang_chung_dung, dung_so_thich, ghi_chu). L?p danh sách các m?u b? ch?m 0 và lý do. L?i chính ?ã bi?t: khía c?nh V?a v?n ch? ?úng 44% (""fits nicely in your purse"" là nói kích th??c), câu ch? mô t? b? coi là khen (""supports fast charging""), tên ph? ki?n (""screen saver"").
+2. Vi?t hàm validate_evidence(aspect, quote) -> (h?p l? hay không, lý do) trong aspectrec/explain.py. Ki?m tra: câu có t? khóa c?a khía c?nh (l?y t? aspectrec/aspects.py); aspectrec.opinion.extract(quote) cho khía c?nh ?ó c?m xúc d??ng; câu có t? ?ánh giá ch? không ch? mô t?; câu không kh?p danh sách ngh?a khác (ví d? V?a v?n ?i v?i purse, pocket, bag).
+3. G?i validate_evidence trong explain(): câu không h?p l? thì th? khía c?nh k? ti?p; h?t khía c?nh thì dùng câu d? phòng FALLBACK, không t?o l?i gi?i thích sai.
+4. H?n ch? dùng l?i m?t câu cho nhi?u ng??i dùng: khi s?n ph?m có nhi?u câu h?p l?, ch?n câu g?n v?i câu c?a chính ng??i dùng. N?u ph?i ??i tham s? c?a explain() thì s?a luôn demo/app.py và test.
+5. ?o trên 30 m?u: l?p b?ng 2×2 (ng??i ch?m ?úng/sai × b? l?c gi?/ch?n), tính s? m?u sai b? ch?n và s? m?u ?úng b? ch?n nh?m. Ghi rõ ?ây là s? trên chính t?p dùng ?? phát tri?n nên l?c quan; con s? th?t ?o ? R09.
+6. Vi?t test cho t?ng ki?m tra trong tests/test_core.py ho?c file m?i tests/test_explain.py. Ch?y pytest -q, ruff check ., r?i streamlit run demo/app.py ?? xem l?i gi?i thích hi?n th? ?úng.
+7. Demo: thêm B-new và E-new vào schema.MODELS; d? li?u demo m?i do R10 xu?t.
+8. M? PR feat/R08-bo-loc-giai-thich, Long review."
+R09a,Thí nghi?m 2,Ch?m 60 l?i gi?i thích m?i t? test 2: file A,gold/giai_thich_2/cham_A.xlsx,Linh,,P2,22/12/2026,23/12/2026,Ch?a b?t ??u,0%,,,"Làm sau R10, ??c l?p v?i R09b, kho?ng 40 phút",,"Làm sau khi R10 t?o file gold/giai_thich_2/cham_A.xlsx (60 l?i gi?i thích t? test 2).
+1. ??c l?i gold/giai_thich/HUONG_DAN_CHAM.md. Cách ch?m gi?ng ??t tr??c, ch? nhi?u dòng h?n.
+2. M?i dòng ?i?n hai c?t b?ng ô th? xu?ng: bang_chung_dung (câu b?ng ch?ng có khen ?úng khía c?nh không: 1 ho?c 0) và dung_so_thich (câu c?a ng??i dùng có cho th?y h? quan tâm khía c?nh ?ó không, khen hay chê ??u ???c: 1 ho?c 0).
+3. Ch?m ??c l?p v?i D??ng, ch? d?a vào câu ???c trích, ghi lý do vào ghi_chu khi ch?m 0. Gõ ghi chú b?ng Excel ho?c Google Sheets ?? không m?t d?u ti?ng Vi?t.
+4. Gi? tên file và ??nh d?ng .xlsx, commit nhánh data/R09-cham-giai-thich-a ho?c g?i Long.
+Th?i gian: kho?ng 40 phút."
+R09b,Thí nghi?m 2,Ch?m 60 l?i gi?i thích m?i t? test 2: file B,gold/giai_thich_2/cham_B.xlsx,D??ng,,P2,22/12/2026,23/12/2026,Ch?a b?t ??u,0%,,,"Làm sau R10, ??c l?p v?i R09a (Linh)",,"Làm sau khi R10 t?o file gold/giai_thich_2/cham_B.xlsx (cùng 60 l?i gi?i thích v?i file c?a Trang).
+1. ??c l?i gold/giai_thich/HUONG_DAN_CHAM.md. Cách ch?m gi?ng ??t tr??c, ch? nhi?u dòng h?n.
+2. M?i dòng ?i?n hai c?t b?ng ô th? xu?ng: bang_chung_dung (1 ho?c 0) và dung_so_thich (1 ho?c 0).
+3. Ch?m ??c l?p v?i Linh, ch? d?a vào câu ???c trích, ghi lý do vào ghi_chu khi ch?m 0. Gõ ghi chú b?ng Excel ho?c Google Sheets ?? không m?t d?u ti?ng Vi?t.
+4. Gi? tên file và ??nh d?ng .xlsx, commit nhánh data/R09-cham-giai-thich-b ho?c g?i Long.
+Th?i gian: kho?ng 40 phút."
+R10,Thí nghi?m 2,"Ch?n bi?n th? trên validation, ?óng b?ng giao th?c, ch?y test 2 m?t l?n; b?ng c?u hình cu?i","results/thi_nghiem_2/, b?ng k?t qu? test 2 kèm bootstrap, m?c 5.8 báo cáo",Long,D??ng,P0,20/12/2026,22/12/2026,Ch?a b?t ??u,0%,,,"C?n R02, R04, R06, R08 xong (R07 n?u k?p)",,"Long làm cùng Claude, sau khi R02, R04, R06, R08 xong (R07 n?u k?p).
+1. Gom quy t?c ?ã ch?t trong giao_thuc.md: quy t?c ch?n ? (R02), lu?t v3 hay v4 theo quy t?c ghi tr??c (R04), bi?n th? h? s? (R06), ? thích ?ng (R07), b? l?c l?i gi?i thích (R08).
+2. Ch?y notebook validation ?? ch?n gi?a các bi?n th? h? s? c?a R06 và tr? l?i câu h?i PPR c?a R06. Ch?n b?ng quy t?c c?a R02.
+3. ?i?n ?? giao_thuc.md, commit lên main, ghi mã commit vào chính file ?ó. T? ?ây không s?a gì n?a.
+4. Ch?y notebook test 2 ?úng m?t l?n trên Kaggle (Save & Run All (Commit)): h?c l?i LightGCN và d?ng l?i h? s?, ?? th? trên d? li?u ??n 31/3/2023, ch?m A, B, B-new, E-new, B-adapt (n?u có), PPR, Popularity; bootstrap 1.000 l?n cho các c?p ?ã ??ng ký: B-new ? A, E-new ? B-new, B-new ? B (thêm B-adapt ? B-new n?u có).
+5. L?u k?t qu? vào results/thi_nghiem_2/ (không ghi ?è results/kaggle_2026-12-12/). Xu?t d? li?u demo m?i và 60 l?i gi?i thích cho R09.
+6. Vi?t b?ng c?u hình cu?i (công th?c ?i?m, tham s?, cách ch?n) và m?c 5.8 trong bao_cao/05_danh_gia.md, r?i báo Linh ??a vào báo cáo cu?i. M?i phân tích làm thêm sau khi xem test 2 ghi là phân tích b? sung."
+R11,Thí nghi?m 2,"So sánh Opinion Mining: t? ?i?n, b?n lai (t? ?i?n + mô hình h?c sâu gán c?m xúc) và LLM few-shot trên cùng t?p gold","B?ng F1 trên dev, test c?, G2; chi phí và th?i gian; ?o?n cho báo cáo và Q&A",Trang,Long,P1,14/12/2026,20/12/2026,Ch?a b?t ??u,0%,,,Ch?nh prompt ch? trên dev; ch?y test c? và G2 m?i t?p m?t l?n. Ph?n G2 ??i R05,,"Tr??c khi làm: ??c docs/KE_HOACH_THI_NGHIEM_2.md (m?c 2 Giao th?c và m?c c?a vi?c này). Cài môi tr??ng: clone repo, ch?y pip install -r requirements.txt -r requirements-dev.txt, r?i pytest -q ?? ch?c m?i test qua.
+M?c tiêu: so sánh trên cùng t?p gold ba cách làm Opinion Mining: t? ?i?n (v3, và v4 n?u R04 xong), b?n lai (t? ?i?n tìm khía c?nh, mô hình h?c sâu gán c?m xúc), và LLM few-shot (t? tìm khía c?nh và c?m xúc). ?ây là thí nghi?m so sánh, không thay pipeline chính.
+1. D? li?u ch?m: gold/gold_reviews.csv (c?t review_id, split dev/test, title, text) v?i nhãn gold/nhan_A.xlsx; t?p G2 ? gold/g2/ sau R05. M?i cách làm xu?t d? ?oán cùng m?t d?ng CSV: review_id, aspect (m?t trong 11 mã ? ASPECT_KEYS trong aspectrec/aspects.py), polarity (positive, negative ho?c neutral).
+2. Vi?t scripts/18_so_sanh_mo_hinh.py: ??c file d? ?oán, ch?m b?ng aspectrec.gold.score(gold, pred, ids) nh? scripts/09_eval_gold.py, in F1 phát hi?n khía c?nh, F1 b? (khía c?nh, c?m xúc), macro-F1 c?m xúc và b?ng theo khía c?nh.
+3. B?n lai (mi?n phí, Kaggle GPU): l?y mô hình ABSA có s?n trên Hugging Face, ví d? yangheng/deberta-v3-base-absa-v1.1 (??c model card tr??c khi dùng). V?i m?i khía c?nh mà t? ?i?n tìm ra, ??a c?p (câu b?ng ch?ng, t? khía c?nh) vào mô hình ?? l?y c?m xúc, thay cho c?m xúc c?a t? ?i?n. Câu b?ng ch?ng có s?n ? c?t evidence do hàm predict trong scripts/09_eval_gold.py tr? v?. Không fine-tune, vì mi?n ph? ki?n ?i?n tho?i không có d? li?u gán nhãn.
+4. LLM few-shot: prompt g?m ??nh ngh?a 11 khía c?nh và c?t ""Không g?m"" (chép t? gold/HUONG_DAN_GAN_NHAN.md), các quy t?c gán nhãn, 3–5 ví d? l?y t? dev; yêu c?u tr? JSON là danh sách {aspect, polarity}. Ch?n m?t trong hai:
+ (a) Claude API v?i model claude-opus-5-5. C? kho?ng 170 review dev, test c? và G2 ??c kho?ng 5–10 USD; dùng Message Batches thì gi?m m?t n?a. ??ng nh?p b?ng ant auth login ho?c bi?n môi tr??ng ANTHROPIC_API_KEY; không commit key.
+ (b) Không có ngân sách: ch?y m?t mô hình m? d?ng instruct c? 7–8B, l??ng t? 4-bit, trên Kaggle GPU.
+ Ghi rõ tên mô hình, phiên b?n và ngày ch?y. Ch? g?i text review công khai, không g?i d? li?u nào khác.
+5. Giao th?c: ch?nh prompt và cách ghép ch? trên dev 30 review. Commit file prompt, sau ?ó m?i ch?y test 70 review c? và G2, m?i t?p ?úng m?t l?n. L?u toàn b? ??u ra thô vào results/thi_nghiem_2/so_sanh_mo_hinh/.
+6. B?ng k?t qu?: các cách làm × (dev, test c?, G2) × (F1 phát hi?n, F1 b?, macro-F1 c?m xúc), kèm th?i gian ch?y và chi phí ??c tính n?u ch?y trên toàn b? 262 nghìn review train.
+7. N?u b?n lai t?t h?n rõ trên c? dev và G2: báo Long ?? ch?y b?n lai trên toàn b? review và th? m?t bi?n th? E dùng c?m xúc lai trên validation trong R10. LLM không ch?y trên toàn b? d? li?u; ghi chi phí và th?i gian ??c tính làm lý do.
+8. Vi?t m?t ?o?n cho báo cáo (so sánh trong B?ng 1) và c?p nh?t câu tr? l?i ""vì sao không dùng LLM"" trong b? Q&A (T26). M? PR exp/R11-so-sanh-mo-hinh, Long review."

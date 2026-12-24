@@ -1,0 +1,59 @@
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  n/.style={circle,draw,line width=0.8pt,minimum size=0.62cm,inner sep=0pt,font=\footnotesize},
+  usr/.style={n,draw=cBlue,fill=cBlue!12}, itm/.style={n,rectangle,rounded corners=2pt,draw=cOrange,fill=cOrange!12},
+  e/.style={cInk2,line width=0.6pt}, p/.style={-{Stealth[length=4.5pt]},cBlue,line width=1.1pt},
+  pull/.style={{Stealth[length=4.5pt]}-{Stealth[length=4.5pt]},cAqua,line width=1.2pt},
+  push/.style={{Stealth[length=4.5pt]}-{Stealth[length=4.5pt]},HUSTRed,line width=0.9pt,densely dashed},
+  ttl/.style={font=\footnotesize\bfseries,anchor=south}, note/.style={font=\scriptsize,align=center,anchor=north,text width=3.5cm},
+  lab/.style={font=\scriptsize,text=cInk,inner sep=2pt}]
+% (a) BPR-MF
+\begin{scope}
+\node[ttl] at (1.05,2.45) {(a) BPR-MF};
+\node[usr] (u) at (0,1) {$u$};
+\node[itm] (i) at (2.1,1.9) {$i$};
+\node[itm] (j) at (2.1,0.1) {$j$};
+\draw[pull] (u)--node[lab,above left=-2pt]{$s_{ui}$}(i);
+\draw[push] (u)--node[lab,below left=-2pt]{$s_{uj}$}(j);
+\node[note] at (1.05,-0.45) {\LANG{đẩy $s_{ui}$ (đã mua) cao hơn $s_{uj}$ (chưa mua)}{push $s_{ui}$ (bought) above $s_{uj}$ (not bought)}};
+\end{scope}
+% (b) LightGCN
+\begin{scope}[xshift=3.95cm]
+\node[ttl] at (1.05,2.45) {(b) LightGCN};
+\node[usr] (u) at (0,1.9) {$u$};
+\node[usr] (v) at (0,0.1) {$u'$};
+\node[itm] (i) at (2.1,1.9) {$i$};
+\node[itm] (j) at (2.1,0.1) {$i'$};
+\draw[p] (j)--(v);
+\draw[p] (v)--(i);
+\draw[p] (i)--(u);
+\node[note] at (1.05,-0.45) {\LANG{ba bước lan truyền đưa thông tin của $i'$ tới $u$}{three propagation steps carry $i'$ to $u$}};
+\end{scope}
+% (c) LightCCF
+\begin{scope}[xshift=7.9cm]
+\node[ttl] at (1.05,2.45) {(c) LightCCF};
+\node[usr] (u) at (0,1.9) {$u$};
+\node[usr] (v) at (0,0.1) {$u'$};
+\node[itm] (i) at (2.1,1.9) {$i$};
+\node[itm] (j) at (2.1,0.1) {$i'$};
+\draw[pull] (u)--(i);
+\draw[push] (u)--(v);
+\draw[push] (u)--(j);
+\node[note] at (1.05,-0.45) {\LANG{kéo $u$ lại gần $i$, đẩy xa nút khác trong lô}{pull $u$ towards $i$, push it from the rest of the batch}};
+\end{scope}
+% (d) CAGED
+\begin{scope}[xshift=11.85cm]
+\node[ttl] at (1.05,2.45) {(d) CAGED};
+\node[usr] (u) at (0,1) {$u$};
+\node[itm] (i) at (2.1,1.9) {$i$};
+\node[itm] (j) at (2.1,0.1) {$i'$};
+\draw[p,line width=2.2pt] (i)--node[lab,above left=-1pt]{$w_{u\leftarrow i}$}(u);
+\draw[p,line width=0.6pt] (j)--node[lab,below left=-2pt]{$w_{u\leftarrow i'}$}(u);
+\node[note] at (1.05,-0.45) {\LANG{lan truyền như (b), trọng số cạnh do VAE ước lượng}{propagate as in (b), with edge weights estimated by a VAE}};
+\end{scope}
+\end{tikzpicture}
+\caption{\LANG{Ý tưởng chính của bốn baseline có huấn luyện (minh họa). Hình tròn là người dùng, hình vuông là sản phẩm. Ở (a) và (c), mũi tên liền là kéo lại gần, mũi tên đứt là đẩy ra xa; ở (b) và (d), mũi tên là hướng truyền thông tin.}%
+{Core idea of the four trained baselines (schematic). Circles are users and squares are items. In (a) and (c), solid arrows pull together and dashed arrows push apart; in (b) and (d), arrows show the flow of information.}}
+\label{fig:baselines}
+\end{figure}

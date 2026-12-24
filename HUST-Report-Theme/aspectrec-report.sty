@@ -62,9 +62,16 @@
 \hypersetup{bookmarksdepth=2}
 \setlength{\parindent}{0.8cm}
 \setlength{\parskip}{0.15em}
-\setlist{itemsep=1pt,topsep=2pt,parsep=1pt}
+\setlist{itemsep=1pt,topsep=2pt,parsep=1pt,beginpenalty=10000,midpenalty=10000}
+% Không ngắt đoạn văn hay danh sách giữa hai trang, nên hình và bảng không chen vào giữa câu.
+% Công thức đi liền với câu chứa nó; câu dẫn đi liền với danh sách.
+\AtBeginDocument{\interlinepenalty\@M \predisplaypenalty\@M \postdisplaypenalty\@M
+  \raggedbottom
+  % LaTeX chèn \interlinepenalty sau mỗi hình/bảng; trả về 0 để vẫn sang trang được ở đó.
+  \output\expandafter{\expandafter\interlinepenalty\expandafter\z@\the\output}}
 \renewcommand{\topfraction}{0.9}\renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.07}\renewcommand{\floatpagefraction}{0.8}
+\setlength{\@fptop}{0pt}% trang chỉ có hình: xếp từ đầu trang
 \setcounter{topnumber}{3}\setcounter{totalnumber}{5}
 \setlength{\textfloatsep}{12pt plus 3pt minus 3pt}
 \setlength{\floatsep}{10pt plus 2pt minus 2pt}
