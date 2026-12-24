@@ -205,24 +205,32 @@
   \begin{columns}[c,onlytextwidth]
     \begin{column}{0.48\textwidth}
       \centering
-      {\small\hl{Test 1: catalogue vs.\ purchases (\%)}}\par\vspace{0.7em}
-      \begin{tikzpicture}[x=0.063cm, y=1cm, font=\footnotesize]
-        \fill[hustmain] (0,1.75) rectangle ++(85.9,0.62);
-        \fill[hustnavy] (85.9,1.75) rectangle ++(14.1,0.62);
-        \node[white, font=\footnotesize\bfseries] at (42.9,2.06) {85.9};
-        \node[white, font=\footnotesize\bfseries] at (92.95,2.06) {14.1};
-        \node[anchor=south west, inner xsep=0pt] at (0,2.40) {83,021 products in the learning data};
-        \fill[hustmain] (0,0.25) rectangle ++(22.6,0.62);
-        \fill[hustnavy] (22.6,0.25) rectangle ++(44.5,0.62);
-        \fill[hustgray!60] (67.1,0.25) rectangle ++(32.9,0.62);
-        \node[white, font=\footnotesize\bfseries] at (11.3,0.56) {22.6};
-        \node[white, font=\footnotesize\bfseries] at (44.85,0.56) {44.5};
-        \node[hustblack, font=\footnotesize\bfseries] at (83.55,0.56) {32.9};
-        \node[anchor=south west, inner xsep=0pt] at (0,0.90) {29,212 purchases to predict};
-        \begin{scope}[yshift=-0.35cm]
-          \fill[hustmain] (0,0) rectangle ++(4,0.2); \node[anchor=west] at (5,0.1) {Sparse};
-          \fill[hustnavy] (32,0) rectangle ++(4,0.2); \node[anchor=west] at (37,0.1) {Dense};
-          \fill[hustgray!60] (62,0) rectangle ++(4,0.2); \node[anchor=west] at (67,0.1) {Unseen};
+      \begin{tikzpicture}[x=0.050cm, y=1cm, font=\footnotesize,
+          num/.style={font=\footnotesize\bfseries}]
+        % (a) products in the learning data of each set
+        \node[anchor=south west, inner xsep=0pt] at (-30,4.12) {{\small\hl{Share of products}} \muted{(\%), known before each set}};
+        \foreach \yy/\lab/\sp/\dn in {3.60/Validation/86.8/13.2, 3.08/Test 1/85.9/14.1, 2.56/Test 2/85.0/15.0} {
+          \node[anchor=west, inner xsep=0pt] at (-30,\yy+0.21) {\lab};
+          \fill[hustmain] (0,\yy) rectangle ++(\sp,0.42);
+          \fill[hustnavy] (\sp,\yy) rectangle (100,\yy+0.42);
+          \node[num, white] at (\sp/2,\yy+0.21) {\sp};
+          \node[num, white] at (100-\dn/2,\yy+0.21) {\dn};
+        }
+        % (b) purchases to predict in each set
+        \node[anchor=south west, inner xsep=0pt] at (-30,1.66) {{\small\hl{Share of purchases}} \muted{(\%), to predict in each set}};
+        \foreach \yy/\lab/\sp/\dn/\un in {1.14/Validation/20.9/43.6/35.5, 0.62/Test 1/22.6/44.5/32.9, 0.10/Test 2/22.8/48.2/28.9} {
+          \node[anchor=west, inner xsep=0pt] at (-30,\yy+0.21) {\lab};
+          \fill[hustmain] (0,\yy) rectangle ++(\sp,0.42);
+          \fill[hustnavy] (\sp,\yy) rectangle ++(\dn,0.42);
+          \fill[hustgray!60] (\sp+\dn,\yy) rectangle (100,\yy+0.42);
+          \node[num, white] at (\sp/2,\yy+0.21) {\sp};
+          \node[num, white] at (\sp+\dn/2,\yy+0.21) {\dn};
+          \node[num, hustblack] at (100-\un/2,\yy+0.21) {\un};
+        }
+        \begin{scope}[yshift=-0.42cm]
+          \fill[hustmain] (0,0) rectangle ++(4,0.2); \node[anchor=west] at (4,0.1) {Sparse};
+          \fill[hustnavy] (35,0) rectangle ++(4,0.2); \node[anchor=west] at (39,0.1) {Dense};
+          \fill[hustgray!60] (68,0) rectangle ++(4,0.2); \node[anchor=west] at (72,0.1) {Unseen};
         \end{scope}
       \end{tikzpicture}
     \end{column}
@@ -236,12 +244,15 @@
       \end{itemize}
     \end{column}
   \end{columns}
-  \speakernote{Hãy nhìn thanh phía trên: gần tám mươi sáu phần trăm sản phẩm trong dữ liệu học của test 1 là sản phẩm thưa. Chúng cũng chiếm hơn một phần năm số lượt mua cần dự đoán. Lọc cộng tác chỉ học từ việc ai mua gì, nên một hai lượt mua thì gần như không đủ. Nhưng ta còn hai nguồn khác: review cho biết người dùng quan tâm gì, và đồ thị có thể nối tới sản phẩm chỉ qua một lượt mua. Trước khi dùng chúng, hãy xem các mô hình hiện có làm được tới đâu.}
-  % Source (not shown on the slide): ../results/thi_nghiem_2/r12_baseline_2025/caged_test1_run.json
-  % (n_items 83,021; n_users 42,388; pct_sparse_items 0.8585; truth_by_group 6,590 / 13,003 / 9,619, sum 29,212) ·
-  % 82% = 68,132 / 83,021 and 95% = 40,293 / 42,388: ../results/kaggle_2026-12-12/manifest.json (stage_test
-  % n_items_profile, n_users_profile) over the counts above · ideas = ../bao_cao/02_motivation.md §2.1-2.2.
-  % All on the TEST 1 learning data.
+  \speakernote{Hình trên đếm sản phẩm: ở cả ba tập, sản phẩm thưa chiếm khoảng tám mươi lăm đến tám mươi bảy phần trăm danh mục. Hình dưới đếm lượt mua, nên màu đỏ ngắn lại: từng sản phẩm thưa bán rất ít, nhưng cộng lại vẫn hơn một phần năm nhu cầu. Lọc cộng tác chỉ học từ việc ai mua gì, nên vài lượt mua là không đủ. Nhưng ta còn hai nguồn khác: review cho biết người dùng quan tâm gì, và đồ thị có thể nối tới sản phẩm chỉ qua một lượt mua. Trước hết, hãy xem các mô hình hiện có làm được tới đâu.}
+  % Source (not shown on the slide): products (pct_sparse_items) and purchases (truth_by_group) per set:
+  % validation 0.8680 of 78,512; 6,090 / 12,708 / 10,331 = ../results/thi_nghiem_2/tn2_val/run_lgcn_val_seed0.json;
+  % Test 1 0.8585 of 83,021; 6,590 / 13,003 / 9,619 = ../results/thi_nghiem_2/r12_baseline_2025/caged_test1_run.json;
+  % Test 2 0.8504 of 87,521; 1,695 / 3,578 / 2,147 = ../results/thi_nghiem_2/stats_test2.json.
+  % Groups are counted on the learning data of each set; the Test 2 learning data are the whole main window
+  % (Oct 2021 - Mar 2023). Test 2 purchase shares add up to 99.9 because of rounding ·
+  % 82% = 71,939 / 87,521 and 95% = 40,965 / 42,939: ../results/thi_nghiem_2/tn2_test/manifest_goi_du_lieu.json (stage_test2) ·
+  % ideas = ../bao_cao/02_motivation.md §2.1-2.2.
 \end{frame}
 
 % ================================================================ 6. Baselines

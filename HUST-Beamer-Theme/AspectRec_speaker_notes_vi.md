@@ -32,7 +32,7 @@ Nhóm dùng Amazon Reviews 2023, danh mục điện thoại và phụ kiện. D�
 
 *Khoảng 45 giây*
 
-Hãy nhìn thanh phía trên: gần tám mươi sáu phần trăm sản phẩm trong dữ liệu học của test 1 là sản phẩm thưa. Chúng cũng chiếm hơn một phần năm số lượt mua cần dự đoán. Lọc cộng tác chỉ học từ việc ai mua gì, nên một hai lượt mua thì gần như không đủ. Nhưng ta còn hai nguồn khác: review cho biết người dùng quan tâm gì, và đồ thị có thể nối tới sản phẩm chỉ qua một lượt mua. Trước khi dùng chúng, hãy xem các mô hình hiện có làm được tới đâu.
+Hình trên đếm sản phẩm: ở cả ba tập, sản phẩm thưa chiếm khoảng tám mươi lăm đến tám mươi bảy phần trăm danh mục. Hình dưới đếm lượt mua, nên màu đỏ ngắn lại: từng sản phẩm thưa bán rất ít, nhưng cộng lại vẫn hơn một phần năm nhu cầu. Lọc cộng tác chỉ học từ việc ai mua gì, nên vài lượt mua là không đủ. Nhưng ta còn hai nguồn khác: review cho biết người dùng quan tâm gì, và đồ thị có thể nối tới sản phẩm chỉ qua một lượt mua. Trước hết, hãy xem các mô hình hiện có làm được tới đâu.
 
 ## Slide 6. Five baselines almost never reach sparse products
 
