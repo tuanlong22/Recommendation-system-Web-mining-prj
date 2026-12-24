@@ -1,0 +1,696 @@
+% AspectRec: final presentation (15 frames, English slides, Vietnamese speaker scripts).
+% Build from this directory:  latexmk -lualatex AspectRec_final_presentation.tex
+%
+% - Every result comes from a file in ../results/ (or ../gold/, ../artifacts/demo/ for the worked
+%   example); the source is in the "% Source (not shown on the slide)" comment at the end of each frame.
+% - Speaker scripts are Beamer notes. The theme redefines \note as a footer note, so the original
+%   Beamer command is \speakernote. Notes are hidden by default. The same text is in
+%   AspectRec_speaker_notes_vi.md. To project with a notes screen, uncomment:
+%   \setbeameroption{show notes on second screen=right}  (after \usetheme)
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usetheme[
+  color=red,
+  font=lato,
+  titlefont=avantgarde,
+  footerlogo=hust,
+  bar=thin,
+  titlepage=cover,
+  sectionpage=none,   % no automatic section slides: the deck has exactly 15 frames
+  numbering=fraction,
+  progressbar=on,
+  headerright=pagenumber,
+  framebg=off,
+  footermeta=on,
+  lang=en,
+  address={Hanoi}
+]{HUST}
+
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{amssymb}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\title[AspectRec]{AspectRec: Aspect-Aware Recommendation for Sparse Products}
+\author[Group 7]{Group 7}
+\date{December 2026}
+
+% ------------------------------------------------------------------ Cover
+% Same layout as checkpoint_presentation.tex: theme cover background, HUST logo and margins.
+\newcommand{\memberblock}[1]{%
+  \renewcommand{\arraystretch}{1.25}%
+  \begin{tabular}{@{}l@{\hspace{0.9em}}>{\color{hustblack!65}}l@{}}#1\end{tabular}}
+\makeatletter
+\newcommand{\aspectreccover}{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[inner sep=0pt, outer sep=0pt] at (current page.center)
+      {\includegraphics[width=\paperwidth,height=\paperheight]{bg-cover-red-169.png}};
+    \node[inner sep=0pt, outer sep=0pt, anchor=north west] (logo)
+      at ([xshift=\hust@fW{coverLogoX}, yshift=-\hust@fH{coverLogoY}] current page.north west)
+      {\hustlogo[height=0.8\hust@fH{coverLogoH}, layout=\hust@logolayout]};
+    \node[inner sep=0pt, anchor=north west, font=\small\bfseries, text=hustblack!75] (course)
+      at ([xshift=\hust@fW{coverLogoX}, yshift=-0.185\paperheight] current page.north west)
+      {{\color{hustmain}\rule[-0.25ex]{2.2pt}{2.2ex}}\hspace{5pt}Web Mining (IT4868E)};
+    \node[inner sep=0pt, anchor=north west, text width=0.72\paperwidth, align=left] (title)
+      at ([yshift=-0.045\paperheight] course.south west)
+      {\usebeamerfont{title}\color{hustcover}\hyphenpenalty=10000\exhyphenpenalty=10000%
+       AspectRec: Aspect-Aware\\
+       Recommendation for Sparse Products\par};
+    \node[inner sep=0pt, anchor=north west, font=\normalsize, text=hustblack!80] (sub)
+      at ([yshift=-0.03\paperheight] title.south west)
+      {LightGCN, Personalized PageRank and lexicon-based Opinion Mining};
+    \draw[hustmain, line width=1.2pt]
+      ([yshift=-0.045\paperheight] sub.south west) -- ++(0.07\paperwidth,0) coordinate (rule);
+    \node[inner sep=0pt, anchor=north west, font=\normalsize\bfseries, text=hustaccent] (group)
+      at ([yshift=-0.045\paperheight] rule -| title.west)
+      {Group 7\hspace{0.7em}{\mdseries\small\color{hustblack!75}December 2026}};
+    \node[inner sep=0pt, anchor=north west, font=\small, text=hustblack] (m1)
+      at ([yshift=-0.03\paperheight] group.south west)
+      {\memberblock{Nguyễn Đình Tuấn Long & 20262104M \\
+                    Nguyễn Thị Nhã Linh   & 20261262M \\
+                    Nguyễn Minh Dương     & 20262106M \\}};
+    \node[inner sep=0pt, anchor=north west, font=\small, text=hustblack]
+      at ([xshift=0.045\paperwidth] m1.north east)
+      {\memberblock{Đào Mai Sơn              & 20262113M \\
+                    Nguyễn Lương Quỳnh Trang & 20252761M \\}};
+  \end{tikzpicture}}
+\makeatother
+
+% ------------------------------------------------------------------ Local helpers
+\newcommand{\hl}[1]{\textbf{\color{hustmain}#1}}
+\newcommand{\rqtag}[1]{%
+  \begin{tikzpicture}[baseline=(t.base)]
+    \node[fill=hustmain, text=white, font=\scriptsize\bfseries, inner sep=2.5pt, rounded corners=1.5pt] (t) {#1};
+  \end{tikzpicture}}
+\newcommand{\muted}[1]{{\color{hustblack!65}#1}}
+\newcommand{\yes}{{\color{hustmain}$\bullet$}}
+% Row of the CI plot (slide 13): y, label, low, point, high, colour
+\newcommand{\ci}[6]{%
+  \node[anchor=east] at (-2.05,#1) {#2};
+  \draw[#6, line width=1pt] (#3,#1) -- (#5,#1);}
+\tikzset{
+  nohyph/.style={execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, hustblack!70},
+  card/.style={draw=hustmain, line width=0.6pt, rounded corners=2pt, fill=hustmain!6, inner sep=5pt, nohyph},
+  greycard/.style={card, draw=hustgray, fill=hustgray!15},
+  redcard/.style={card, fill=hustmain, text=white},
+}
+
+\begin{document}
+
+\hustsetup{slogantext={}, footerdate={December 2026}}
+
+% ================================================================ 1. Title
+\begin{frame}[plain]{}
+  \aspectreccover
+  \speakernote{Kính chào thầy cô và các bạn. Nhóm 7 xin trình bày đề tài môn Web Mining: AspectRec, hệ thống gợi ý hướng tới những sản phẩm có rất ít lượt mua. Ý tưởng của nhóm là ghép ba nguồn thông tin: lịch sử mua hàng, cấu trúc đồ thị và nội dung review. Câu hỏi quan trọng là từng nguồn đóng góp được bao nhiêu, và nhóm sẽ trả lời bằng thực nghiệm, kể cả khi kết quả không như mong đợi. Trước hết, mời thầy cô và các bạn xem qua lộ trình của bài nói.}
+  % Source (not shown on the slide): title, course code and members = BaoCao_TienDo_Nhom7.pdf,
+  % checkpoint_presentation.tex; date = ../HUST-Report-Theme/AspectRec_report_en.pdf (cover).
+\end{frame}
+
+% ================================================================ 2. Roadmap
+\section{Overview}
+\begin{frame}[c]{Presentation roadmap}
+  \centering
+  \begin{tikzpicture}[
+      stage/.style={card, text width=2.15cm, minimum height=2.7cm, align=center, anchor=north},
+      num/.style={circle, fill=hustmain, text=white, font=\small\bfseries, inner sep=0pt, minimum size=0.62cm}]
+    \foreach \x/\n/\ttl/\dsc in {
+      0/1/Problem/{Ranking items with few purchases},
+      2.85/2/Motivation/{Why interaction data alone is not enough},
+      5.7/3/Approach/{Three signals fused into one score},
+      8.55/4/Evaluation/{Temporal split, two separate test sets},
+      11.4/5/Findings/{What helps, what does not, what stays open}} {
+      \node[stage] (s\n) at (\x,0) {\rule{0pt}{0.45cm}\\\textbf{\color{hustmain}\ttl}\\[5pt]{\footnotesize\dsc}};
+      \node[num] at (s\n.north) {\n};
+    }
+    \foreach \a/\b in {1/2,2/3,3/4,4/5} \draw[arr, hustmain] (s\a.east) -- (s\b.west);
+  \end{tikzpicture}
+
+  \vspace{1.3em}
+  {\small Guiding question: \hl{which signal actually improves the ranking, and for which products?}}
+  \speakernote{Bài nói có năm phần. Nhóm bắt đầu từ bài toán, sau đó giải thích vì sao chỉ nhìn lịch sử mua hàng là chưa đủ. Phần thứ ba là phương pháp, gồm ba tín hiệu được gộp thành một điểm xếp hạng. Phần thứ tư là cách đánh giá, với dữ liệu chia theo thời gian và hai tập test tách biệt. Cuối cùng là kết quả. Xuyên suốt bài, xin hãy nhớ một câu hỏi: tín hiệu nào thật sự cải thiện thứ hạng, và cải thiện cho nhóm sản phẩm nào? Bây giờ chúng ta vào bài toán.}
+  % Source (not shown on the slide): structure only, no results on this slide.
+\end{frame}
+
+% ================================================================ 3. Problem definition
+\section{Problem}
+\begin{frame}[c]{Problem: rank ten products for each user}
+  \centering
+  \begin{tikzpicture}[font=\small]
+    \node[greycard, text width=3.5cm, align=center, minimum height=1.45cm] (in) at (0,0)
+      {\textbf{Before the cut-off}\\{\footnotesize purchases and reviews, with timestamps}};
+    \node[redcard, text width=3.1cm, align=center, minimum height=1.45cm] (rk) at (5.1,0)
+      {\textbf{Rank the catalogue}\\{\footnotesize skip items the user already has}};
+    \node[card, text width=3.5cm, align=center, minimum height=1.45cm] (out) at (10.2,0)
+      {\textbf{Top-10 + reason}\\{\footnotesize correct if bought after the cut-off}};
+    \draw[arr] (in) -- (rk);
+    \draw[arr] (rk) -- (out);
+  \end{tikzpicture}
+
+  \vspace{1.5em}
+  {\small Products are grouped by interactions in the \hl{learning data}}\par\vspace{0.6em}
+  \begin{tikzpicture}[font=\small]
+    \node[greycard, text width=3.3cm, align=center] at (0,0) {\textbf{Unseen}\\{\footnotesize 0 interactions}\\{\footnotesize\color{hustblack!65} cannot be recommended}};
+    \node[card, line width=1.4pt, text width=3.7cm, align=center] at (4.25,0) {\hl{Sparse}\\{\footnotesize 1--5 interactions}\\{\footnotesize\color{hustmain} our focus}};
+    \node[greycard, text width=3.3cm, align=center] at (8.5,0) {\textbf{Dense}\\{\footnotesize more than 5 interactions}\\{\footnotesize\color{hustblack!65} more signal to learn from}};
+  \end{tikzpicture}
+  \speakernote{Bài toán được đặt như sau. Tại một mốc thời gian, hệ thống biết mọi lượt mua và review trước đó, rồi xếp hạng toàn bộ danh mục cho từng người dùng và đưa ra mười sản phẩm. Gợi ý được tính là đúng nếu người đó thật sự mua sản phẩm sau mốc. Nhóm chia sản phẩm theo số tương tác trong dữ liệu học: sản phẩm thưa có từ một đến năm, sản phẩm dày có trên năm. Sản phẩm chưa từng xuất hiện thì không gợi ý được. Vậy nhóm thưa quan trọng tới đâu?}
+  % Source (not shown on the slide): definitions = ../bao_cao/01_bai_toan.md §1.1 and §1.3.
+\end{frame}
+
+% ================================================================ 4. Motivation
+\begin{frame}[c]{Sparse products fill the catalogue, yet models miss them}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \centering
+      {\small\hl{Test 1: catalogue vs.\ purchases (\%)}}\par\vspace{0.7em}
+      \begin{tikzpicture}[x=0.063cm, y=1cm, font=\footnotesize]
+        \fill[hustmain] (0,1.75) rectangle ++(85.9,0.62);
+        \fill[hustnavy] (85.9,1.75) rectangle ++(14.1,0.62);
+        \node[white, font=\footnotesize\bfseries] at (42.9,2.06) {85.9};
+        \node[white, font=\footnotesize\bfseries] at (92.95,2.06) {14.1};
+        \node[anchor=south west, inner xsep=0pt] at (0,2.40) {83,021 products in the learning data};
+        \fill[hustmain] (0,0.25) rectangle ++(22.6,0.62);
+        \fill[hustnavy] (22.6,0.25) rectangle ++(44.5,0.62);
+        \fill[hustgray!60] (67.1,0.25) rectangle ++(32.9,0.62);
+        \node[white, font=\footnotesize\bfseries] at (11.3,0.56) {22.6};
+        \node[white, font=\footnotesize\bfseries] at (44.85,0.56) {44.5};
+        \node[hustblack, font=\footnotesize\bfseries] at (83.55,0.56) {32.9};
+        \node[anchor=south west, inner xsep=0pt] at (0,0.90) {29,212 purchases to predict};
+        \begin{scope}[yshift=-0.35cm]
+          \fill[hustmain] (0,0) rectangle ++(4,0.2); \node[anchor=west] at (5,0.1) {Sparse};
+          \fill[hustnavy] (32,0) rectangle ++(4,0.2); \node[anchor=west] at (37,0.1) {Dense};
+          \fill[hustgray!60] (62,0) rectangle ++(4,0.2); \node[anchor=west] at (67,0.1) {Unseen};
+        \end{scope}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      {\small\hl{Five baselines on Test 1}}\par\vspace{0.6em}
+      \small
+      \setlength{\tabcolsep}{4.5pt}
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}l r r r@{}}
+        \toprule
+        & \multicolumn{2}{c}{NDCG@10} & Sparse hits \\
+        Model & dense & sparse & in top-10 \\
+        \midrule
+        Popularity & 0.0063 & 0.0000 & 0 \\
+        BPR-MF     & 0.0034 & 0.0000 & 0 \\
+        LightGCN   & 0.0170 & 0.0001 & \textbf{1} \\
+        CAGED      & 0.0171 & 0.0001 & \textbf{1} \\
+        LightCCF   & 0.0203 & 0.0003 & \textbf{4} \\
+        \bottomrule
+      \end{tabular}\par\vspace{0.7em}
+      {\footnotesize\muted{Hits are out of 6,590 sparse purchases.}}
+    \end{column}
+  \end{columns}
+  \speakernote{Hãy nhìn thanh phía trên: gần tám mươi sáu phần trăm sản phẩm trong dữ liệu học của test 1 là sản phẩm thưa. Chúng cũng chiếm hơn một phần năm số lượt mua cần dự đoán. Thế nhưng ở bảng bên phải, LightGCN chỉ đưa đúng một lượt mua sản phẩm thưa vào top 10, trên tổng số 6.590 lượt. Mạnh nhất trong năm baseline là LightCCF, cũng chỉ được bốn lượt. Lý do khá tự nhiên: một hai lượt mua thì gần như không đủ để học. Từ đó nhóm đặt ra năm câu hỏi.}
+  % Source (not shown on the slide): ../results/thi_nghiem_2/r12_baseline_2025/caged_test1_run.json
+  % (n_items 83,021; pct_sparse_items 0.8585; truth_by_group 6,590 / 13,003 / 9,619, sum 29,212) ·
+  % Popularity, BPR-MF, LightGCN: ../results/kaggle_2026-12-12/bang2_test.csv ·
+  % CAGED, LightCCF (tau 0.28, alpha 5): ../results/thi_nghiem_2/r12_baseline_2025/test1_r12.csv. All on TEST 1.
+\end{frame}
+
+% ================================================================ 5. Research questions
+\begin{frame}[c]{Five research questions}
+  \centering
+  \renewcommand{\arraystretch}{1.75}
+  \begin{tabular}{@{}l@{\hspace{0.9em}}l@{\hspace{1.6em}}l@{}}
+    \rqtag{RQ1} & How far behind are CF baselines on sparse products? & \muted{\small Baselines} \\
+    \rqtag{RQ2} & Does PPR improve the ranking, and for which products? & \muted{\small Graph} \\
+    \rqtag{RQ3} & Do aspects add a \hl{user-specific signal}, or only general quality? & \muted{\small Aspects} \\
+    \rqtag{RQ4} & How accurate is lexicon-based Opinion Mining? & \muted{\small Text} \\
+    \rqtag{RQ5} & Do PPR and aspects still help a stronger backbone? & \muted{\small LightCCF} \\
+  \end{tabular}
+
+  \vspace{1.2em}
+  {\footnotesize\muted{CF: collaborative filtering \quad PPR: Personalized PageRank \quad RQ5 was added for the second round of experiments}}
+  \speakernote{Câu hỏi thứ nhất đo xem lọc cộng tác kém tới đâu ở sản phẩm thưa. Câu thứ hai hỏi Personalized PageRank, gọi tắt là PPR, có giúp xếp hạng không và giúp nhóm nào. Câu thứ ba tinh tế hơn: nếu khía cạnh có ích, đó là vì hiểu người dùng, hay chỉ vì sản phẩm vốn được khen nhiều? Câu thứ tư kiểm tra chất lượng Opinion Mining. Câu thứ năm được thêm ở đợt hai: với mô hình nền mạnh hơn LightGCN, các thành phần này còn tác dụng không? Trước hết, ta xem dữ liệu.}
+  % Source (not shown on the slide): RQ1-RQ5 = ../bao_cao/01_bai_toan.md §1.2.
+\end{frame}
+
+% ================================================================ 6. Dataset and evaluation setup
+\section{Data}
+\begin{frame}[c]{Data are split by time to prevent leakage}
+  \centering
+  {\small Amazon Reviews 2023, \hl{Cell Phones \& Accessories}, Oct 2021 -- Mar 2023}\par\vspace{0.35em}
+  {\small 42,939 users \quad 87,521 products \quad 327,916 interactions}
+
+  \vspace{1.1em}
+  \begin{tikzpicture}[font=\footnotesize,
+      seg/.style={minimum height=1.0cm, align=center, inner sep=2pt, anchor=west, nohyph}]
+    \node[seg, fill=hustgray!30, text width=4.6cm] (tr) at (0,0) {\textbf{Train}\\262,332 interactions};
+    \node[seg, fill=hustaccent!35, text width=2.75cm] (va) at ([xshift=2pt]tr.east) {\textbf{Validation}\\12,036 users};
+    \node[seg, fill=hustmain!25, text width=2.55cm] (t1) at ([xshift=2pt]va.east) {\textbf{Test 1}\\11,650 users};
+    \node[seg, fill=hustmain, text=white, text width=2.55cm] (t2) at ([xshift=2pt]t1.east) {\textbf{Test 2}\\3,206 users};
+    \draw[arr] ([yshift=-0.22cm]tr.south west) -- ([yshift=-0.22cm]t2.south east);
+    \node[anchor=north] at ([yshift=-0.3cm]tr.south) {until 21 Jan 2023};
+    \node[anchor=north] at ([yshift=-0.3cm]va.south) {21 Jan -- 27 Feb};
+    \node[anchor=north] at ([yshift=-0.3cm]t1.south) {27 Feb -- 31 Mar};
+    \node[anchor=north] at ([yshift=-0.3cm]t2.south) {April 2023};
+    \node[anchor=south, text=hustblack!65, text height=1.6ex, text depth=0.5ex] at (va.north) {choose parameters};
+    \node[anchor=south, text=hustblack!65, text height=1.6ex, text depth=0.5ex] at (t1.north) {round 1};
+    \node[anchor=south, text=hustblack!65, text height=1.6ex, text depth=0.5ex] at (t2.north) {round 2, scored once};
+  \end{tikzpicture}
+
+  \vspace{1.1em}
+  \begin{minipage}{0.88\textwidth}
+    \small
+    \begin{itemize}\setlength{\itemsep}{4pt}
+      \item Models, profiles, graph and sparsity groups use only data \hl{before} each cut-off.
+      \item Reviews of the purchases being predicted are never used.
+      \item Users need at least 5 interactions; products are \hl{not} filtered.
+    \end{itemize}
+  \end{minipage}
+  \speakernote{Nhóm dùng Amazon Reviews 2023, danh mục điện thoại và phụ kiện. Dữ liệu được chia theo thời gian: train, validation để chọn tham số, rồi test 1. Test 2 là tháng tư năm 2023, chỉ chấm một lần để kiểm chứng, và nhỏ hơn vì tháng đó dữ liệu thu thập thiếu. Nguyên tắc chống rò rỉ là mọi thứ, từ mô hình tới việc xếp nhóm thưa hay dày, chỉ dùng dữ liệu trước mốc. Nhóm không lọc bớt sản phẩm, vì làm vậy sẽ xóa đúng phần cần nghiên cứu. Tiếp theo là phương pháp.}
+  % Source (not shown on the slide): 42,939 / 87,521 / 327,916 and 3,206 =
+  % ../results/thi_nghiem_2/stats_test2.json (learning data up to 31 Mar 2023) · train 262,332 =
+  % ../results/kaggle_2026-12-12/manifest.json (stage_val.n_reviews) · 12,036 / 11,650 / 3,206 evaluated users =
+  % ../results/thi_nghiem_2/bo_sung_bao_cao/eda_nguoi_dung.csv · dates and rules = ../bao_cao/01_bai_toan.md §1.3-1.4.
+\end{frame}
+
+% ================================================================ 7. AspectRec at a glance
+\section{Method}
+\begin{frame}[c]{AspectRec at a glance: three signals, one ranking}
+  \centering
+  \begin{tikzpicture}[
+      font=\footnotesize,
+      box/.style={card, align=center, inner sep=3pt, text width=3.2cm},
+      input/.style={box, draw=hustgray, fill=hustgray!15, text width=1.6cm},
+      fuse/.style={box, fill=hustmain, text=white},
+      outb/.style={box, draw=hustaccent, fill=hustaccent!15, text width=2.15cm}]
+    \node[input] (inter) at (0,0.1) {\textbf{Interactions}\\who bought what};
+    \node[input] (rev)   at (0,-2.8)  {\textbf{Reviews}\\title + text};
+    \node[box, text width=2.8cm] (om) at (2.65,-2.8) {\textbf{Opinion Mining}\\lexicon, 11 aspects\\$\rightarrow$ user/item profiles};
+    \node[box, text width=2.95cm] (lgcn) at (6.2,0.1)   {\textbf{LightGCN}\\learns from purchases};
+    \node[box, text width=2.95cm] (ppr) at (6.2,-1.35) {\textbf{Personalized PageRank}\\user--item--aspect graph};
+    \node[box, text width=2.95cm] (asp) at (6.2,-2.8)  {\textbf{Aspect match}\\interest $\times$ sentiment};
+    \node[fuse, text width=1.75cm] (fus) at (9.75,-1.35) {\textbf{Score fusion}\\$z$-scores,\\weights $\beta,\gamma$};
+    \node[outb, text width=1.9cm] (out) at (12.25,-1.35) {\textbf{Top-10}\\+ explanation};
+    \draw[arr] (inter.east) -- (lgcn.west);
+    \draw[arr] (inter.east) to[out=0,in=180] ([yshift=3pt]ppr.west);
+    \draw[arr] (rev) -- (om);
+    \draw[arr] (om.north) to[out=90,in=180] ([yshift=-3pt]ppr.west);
+    \draw[arr] (om) -- (asp);
+    \draw[arr] (lgcn.east) to[out=0,in=180] ([yshift=4pt]fus.west);
+    \draw[arr] (ppr) -- (fus);
+    \draw[arr] (asp.east) to[out=0,in=180] ([yshift=-4pt]fus.west);
+    \draw[arr] (fus) -- (out);
+    \draw[arr, dashed, hustaccent] (om.south) -- ++(0,-0.3) -| node[pos=0.25, below, font=\scriptsize, text=hustblack!75]
+      {evidence sentence, used only for the explanation} (out.south);
+  \end{tikzpicture}
+
+  \vspace{0.9em}
+  {\small Only LightGCN is trained. Each signal can be switched on or off and measured.}
+  \speakernote{Đây là toàn cảnh hệ thống. Từ lịch sử mua hàng, LightGCN học ra điểm thứ nhất. Từ review, Opinion Mining tạo hồ sơ khía cạnh cho người dùng và sản phẩm. Hồ sơ này đi theo hai đường: thêm nút khía cạnh vào đồ thị để chạy PPR, và tính điểm khớp trực tiếp. Ba điểm được chuẩn hóa rồi cộng có trọng số để ra top 10. Đường nét đứt là câu bằng chứng, chỉ dùng để giải thích. Nhờ gộp sau huấn luyện, nhóm bật tắt được từng phần để đo đóng góp. Ta bắt đầu với Opinion Mining.}
+  % Source (not shown on the slide): ../bao_cao/04_de_xuat.md §4.1; ../aspectrec/{opinion,profiles,cf,graph,pipeline}.py.
+\end{frame}
+
+% ================================================================ 8. Opinion Mining
+\begin{frame}[c]{Opinion Mining turns a review into aspect--sentiment pairs}
+  \centering
+  \begin{tikzpicture}[font=\small]
+    \node[greycard, text width=12.6cm, align=center] (r) at (0,0)
+      {``The {\color{hustmain}\underline{battery}} easily \textbf{lasts} two days, but the {\color{hustmain}\underline{camera}} is \textbf{not great} in low light''};
+    \node[card, text width=5.7cm, align=left] (b) at (-3.45,-1.85)
+      {\textbf{Battery}\hfill\hl{positive}\\[3pt]{\footnotesize ``The battery easily lasts two days''}};
+    \node[card, draw=hustnavy, fill=hustnavy!6, text width=5.7cm, align=left] (c) at (3.45,-1.85)
+      {\textbf{Camera}\hfill\textbf{\color{hustnavy}negative}\\[3pt]{\footnotesize ``the camera is not great in low light''}};
+    \draw[arr] (r.south -| b) -- (b);
+    \draw[arr] (r.south -| c) -- (c);
+    \node[fill=white, font=\scriptsize, text=hustblack!70] at (0,-0.98) {split at ``but''};
+  \end{tikzpicture}
+
+  \vspace{0.9em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      {\small\hl{11 aspects}}\par\vspace{0.35em}
+      {\footnotesize\raggedright Battery, Camera, Display, Performance, Price, Design, Durability, Fit, Installation, Protection, Grip\par}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      {\small\hl{How it decides}}\par\vspace{0.35em}
+      {\footnotesize
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        \item Aspect: keyword match, longest phrase first
+        \item Sentiment: Hu \& Liu lexicon, within 5 words
+        \item Negation flips the sign; star ratings are ignored
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+  \speakernote{Ví dụ: pin dùng được hai ngày, nhưng camera chụp thiếu sáng không tốt. Hệ thống tách câu tại chữ ``but'', nhờ vậy lời khen pin không lẫn với lời chê camera. Mỗi mệnh đề cho ra một khía cạnh, một chiều cảm xúc và câu bằng chứng. Khía cạnh được tìm bằng từ khóa thuộc mười một nhóm. Cảm xúc dựa vào từ điển Hu và Liu, trong phạm vi năm từ, và chữ ``not'' sẽ đảo dấu. Số sao không được dùng, vì review năm sao vẫn có thể chê. Từ các bộ ba này, nhóm dựng hồ sơ.}
+  % Source (not shown on the slide): example = ../bao_cao/04_de_xuat.md §4.2.1, re-run with
+  % aspectrec.opinion.extract (lexicon v3): battery positive, camera negative ·
+  % taxonomy = ../aspectrec/aspects.py · rules = ../bao_cao/04_de_xuat.md §4.2.3.
+\end{frame}
+
+% ================================================================ 9. Aspect profiles
+\begin{frame}[c]{Users have interests, products have sentiment}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize]
+    % user profile
+    \node[anchor=west, font=\small] at (0,2.55) {\hl{User profile} $w_u(a)$: how much they \textbf{care}};
+    \node[anchor=east] at (1.85,1.85) {Protection};
+    \node[anchor=east] at (1.85,1.25) {Durability};
+    \fill[hustmain] (1.95,1.68) rectangle ++(0.620*4.2,0.34); \node[anchor=west] at (1.95+0.620*4.2,1.85) {0.620};
+    \fill[hustmain] (1.95,1.08) rectangle ++(0.380*4.2,0.34); \node[anchor=west] at (1.95+0.380*4.2,1.25) {0.380};
+    \node[anchor=west, text=hustblack!65] at (0,0.45) {Praise and complaints both count as interest.};
+    % item profile
+    \begin{scope}[xshift=7.3cm]
+      \node[anchor=west, font=\small] at (0,2.55) {\textbf{\color{hustnavy}Product profile} $s_i(a)$: how it is \textbf{judged}};
+      \node[anchor=east] at (1.85,1.85) {Protection};
+      \node[anchor=east] at (1.85,1.25) {Durability};
+      \fill[hustnavy] (1.95,1.68) rectangle ++(0.500*4.2,0.34); \node[anchor=west] at (1.95+0.500*4.2,1.85) {+0.500};
+      \fill[hustnavy] (1.95,1.08) rectangle ++(0.286*4.2,0.34); \node[anchor=west] at (1.95+0.286*4.2,1.25) {+0.286};
+      \node[anchor=west, text=hustblack!65] at (0,0.45) {Few reviews: the score is pulled towards 0.};
+    \end{scope}
+    % match
+    \node[redcard, font=\small, text width=10.6cm, align=center, inner sep=7pt] (m) at (6.6,-0.9)
+      {$S_{\text{Aspect}}(u,i)=\sum_a w_u(a)\,s_i(a)$ \quad$=$\quad $0.620\times0.500+0.380\times0.286\approx0.419$};
+    \draw[arr] (3.0,0.18) -- (3.0,-0.42);
+    \draw[arr] (10.2,0.18) -- (10.2,-0.42);
+  \end{tikzpicture}
+
+  \vspace{0.9em}
+  {\footnotesize\muted{A real user--product pair from the demo data. The user has only these two aspects; the product also has others.}}
+  \speakernote{Hai hồ sơ này mang ý nghĩa khác nhau. Hồ sơ người dùng đo mức quan tâm, không đo cảm xúc: người hay chê camera vẫn là người để ý tới camera. Hồ sơ sản phẩm mới đo khen chê, và được kéo về không khi có ít review, để một lời khen duy nhất không biến sản phẩm thành hoàn hảo. Đây là một cặp thật trong dữ liệu demo: người dùng quan tâm tới bảo vệ và độ bền, sản phẩm được khen ở cả hai, nên điểm khớp khoảng 0,419. Hồ sơ này còn được đưa vào đồ thị.}
+  % Source (not shown on the slide): ../artifacts/demo/user_profile.csv (user AFKG...IGUA: protection 0.6205,
+  % durability 0.3795) · ../artifacts/demo/item_profile.csv (item B09DCYNTP7: protection s = 0.5,
+  % durability s = 0.2857, k = 1); sum = 0.4187 · formulas = ../bao_cao/04_de_xuat.md §4.3.
+  % Demo data are built from the Test 1 learning data. The product is dense (16 interactions).
+\end{frame}
+
+% ================================================================ 10. Graph and PPR
+\begin{frame}[c]{PPR reaches products through short graph paths}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \centering
+      \begin{tikzpicture}[font=\scriptsize,
+          u/.style={circle, fill=hustnavy, text=white, minimum size=0.72cm, inner sep=0pt},
+          i/.style={rounded corners=2pt, draw=hustnavy, line width=0.7pt, fill=white, minimum size=0.66cm, inner sep=2pt},
+          a/.style={rounded corners=7pt, fill=hustaccent!45, minimum height=0.55cm, inner xsep=6pt},
+          ui/.style={line width=0.8pt, hustblack!55},
+          as/.style={line width=0.6pt, dashed, hustaccent!90!black}]
+        \node[u, fill=hustmain] (u1) at (0,2.6) {$u$};
+        \node[u] (u2) at (0,1.2) {$u'$};
+        \node[i] (i1) at (2.7,2.6) {$i_1$};
+        \node[i, draw=hustmain, fill=hustmain!10, line width=1.1pt] (i2) at (2.7,1.2) {$i_2$};
+        \node[a] (a1) at (5.0,2.6) {Protection};
+        \node[a] (a2) at (5.0,1.2) {Durability};
+        \draw[ui, hustmain, line width=1.5pt, -{Stealth[length=4.5pt]}] (u1) -- (i1);
+        \draw[ui, hustmain, line width=1.5pt, -{Stealth[length=4.5pt]}] (i1) -- (u2);
+        \draw[ui, hustmain, line width=1.5pt, -{Stealth[length=4.5pt]}] (u2) -- (i2);
+        \draw[as] (i1) -- (a1);
+        \draw[as] (i2) -- (a2);
+        \draw[as] (i1) -- (a2);
+        \draw[as] (u1) to[bend left=24] (a1);
+        \draw[as] (u2) to[bend right=24] (a2);
+        \node[text=hustblack!70] at (0,3.75) {Users};
+        \node[text=hustblack!70] at (2.7,3.75) {Products};
+        \node[text=hustblack!70] at (5.0,3.75) {11 aspects};
+        \node[text=hustmain, font=\scriptsize\bfseries] at (2.7,0.1) {$i_2$: one purchase is enough};
+      \end{tikzpicture}\par\vspace{0.6em}
+      {\footnotesize\muted{Schematic. Solid: purchase, weight 1.\\ Dashed: aspect link, weight scaled by $\lambda$.}}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \small
+      \begin{itemize}\setlength{\itemsep}{5pt}
+        \item The walk starts at user $u$ and returns there with probability 0.15.
+        \item \hl{Hub risk:} 11 aspect nodes touch tens of thousands of nodes.
+        \item \hl{Controls:} small $\lambda$; product links count praise only.
+      \end{itemize}
+      \vspace{0.9em}
+      {\footnotesize\textbf{Top-20 overlap with Popularity} \muted{(validation)}}\par\vspace{0.45em}
+      \begin{tikzpicture}[x=0.19cm, y=1cm, font=\footnotesize]
+        \foreach \yy/\lab/\val/\col in {1.0/{LightGCN}/16.6/hustgray, 0.5/{PPR, $\lambda=0$}/4.2/hustmain, 0/{PPR, $\lambda=0.1$}/13.2/hustaccent} {
+          \node[anchor=east] at (-0.4,\yy) {\lab};
+          \fill[\col] (0,\yy-0.15) rectangle ++(\val,0.3);
+          \node[anchor=west] at (\val,\yy) {\val\%};
+        }
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \speakernote{Đồ thị có ba loại nút: người dùng, sản phẩm và khía cạnh. PPR giống một người đi dạo từ nút người dùng, thỉnh thoảng quay về điểm đầu. Theo đường màu đỏ, sản phẩm chỉ có một lượt mua vẫn được chạm tới. Rủi ro là mười một nút khía cạnh nối với hàng chục nghìn nút khác. Nhóm giảm trọng số bằng lambda và chỉ tính lời khen. Dù vậy, trên validation, thêm nút khía cạnh vẫn làm mức trùng với danh sách phổ biến tăng từ 4,2 lên 13,2 phần trăm. Giờ ta gộp ba điểm lại.}
+  % Source (not shown on the slide): overlap = ../results/kaggle_2026-12-12/overlap_pop_top20.json
+  % (VALIDATION; written by comps_val in ../scripts/make_notebook.py) · graph and PPR settings
+  % (restart 0.15, 30 iterations, lambda grid) = ../bao_cao/04_de_xuat.md §4.4, ../aspectrec/graph.py.
+\end{frame}
+
+% ================================================================ 11. Score fusion and configurations
+\begin{frame}[c]{Score fusion lets us isolate each component}
+  \centering
+  \begin{tikzpicture}[font=\normalsize]
+    \node[card, inner sep=8pt] {$\text{Score}(u,i)\;=\;z(S_{\text{LightGCN}})\;+\;{\color{hustmain}\boldsymbol\beta}\,z(S_{\text{PPR}})\;+\;{\color{hustmain}\boldsymbol\gamma}\,z(S_{\text{Aspect}})$};
+  \end{tikzpicture}
+
+  \vspace{0.9em}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \setlength{\tabcolsep}{7pt}
+  \begin{tabular}{@{}l l c c c l@{}}
+    \toprule
+    & Configuration & PPR & \shortstack{Aspect\\nodes} & \shortstack{Aspect\\match} & Compare to learn\ldots \\
+    \midrule
+    \textbf{A} & LightGCN                & & & & the CF reference \\
+    \textbf{B} & A + PPR                 & \yes & & & B vs.\ A: value of PPR \\
+    \textbf{C} & A + PPR on aspect graph & \yes & \yes & & C vs.\ B: value of aspect nodes \\
+    \textbf{D} & A + aspect match        & & & \yes & D vs.\ A: value of matching \\
+    \textbf{D$'$} & A + average quality $Q(i)$ & \multicolumn{3}{c}{\muted{control, not personalised}} & D vs.\ D$'$: is it user-specific? \\
+    \rowcolor{hustmain!8}
+    \textbf{E} & Full system             & \yes & \yes & \yes & the proposed design \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.8em}
+  {\footnotesize\muted{B-new and E-new: same designs as B and E, with weights re-chosen on validation for Test 2.}}
+  \speakernote{Ba điểm được đưa về cùng thang đo, rồi cộng với trọng số beta và gamma. Mỗi cặp cấu hình trả lời một câu hỏi: B so với A cho biết PPR đóng góp gì, C so với B cho biết nút khía cạnh thêm gì. Đáng chú ý là D phẩy: nó thay sở thích cá nhân bằng chất lượng trung bình, giống nhau cho mọi người. Đây chỉ là đối chứng, không thuộc hệ thống đề xuất. Đợt hai có B-new và E-new, cùng thiết kế nhưng trọng số chọn lại. Vậy chấm thế nào?}
+  % Source (not shown on the slide): ../bao_cao/04_de_xuat.md §4.5 · chosen weights: round 1 =
+  % ../results/kaggle_2026-12-12/params_val.json (B beta 0.1; E beta = gamma = lambda = 0.1, k 1);
+  % round 2 = ../results/thi_nghiem_2/tham_so_chot.json (B-new beta 0.3; E-new beta = gamma = lambda = 0.1, k 1).
+\end{frame}
+
+% ================================================================ 12. Protocol and metrics
+\section{Evaluation}
+\begin{frame}[c]{Protocol: choose on validation, then test}
+  \centering
+  \begin{tikzpicture}[font=\footnotesize,
+      st/.style={card, text width=3.6cm, minimum height=0.95cm, inner sep=3pt, align=center},
+      lab/.style={font=\small\bfseries, text=hustmain, anchor=east}]
+    \node[lab] at (-0.2,0) {Round 1};
+    \node[st, draw=hustaccent, fill=hustaccent!15] (v1) at (1.9,0) {\textbf{Validation}\\choose all parameters};
+    \node[st] (t1) at (10.3,0) {\textbf{Test 1}\\score A--E and D$'$};
+    \draw[arr] (v1) -- (t1);
+    \node[lab] at (-0.2,-1.25) {Round 2};
+    \node[st, draw=hustaccent, fill=hustaccent!15] (v2) at (1.9,-1.25) {\textbf{Validation}\\re-choose weights, 3 seeds};
+    \node[st, greycard] (fz) at (6.1,-1.25) {\textbf{Freeze}\\12 comparisons fixed};
+    \node[st, redcard] (t2) at (10.3,-1.25) {\textbf{Test 2}\\scored once};
+    \draw[arr] (v2) -- (fz);
+    \draw[arr] (fz) -- (t2);
+  \end{tikzpicture}
+
+  \vspace{0.7em}
+  {\small\hl{Five baselines}}\par\vspace{0.35em}
+  \begin{tikzpicture}[font=\footnotesize,
+      bl/.style={greycard, text width=2.28cm, minimum height=0.95cm, align=center, inner sep=3pt}]
+    \node[bl] at (0,0)     {\textbf{Popularity}\\most purchased};
+    \node[bl] at (2.75,0)  {\textbf{BPR-MF}\\matrix factors};
+    \node[bl] at (5.5,0)   {\textbf{LightGCN}\\graph CF};
+    \node[bl] at (8.25,0)  {\textbf{CAGED} (2025)\\debiased graph};
+    \node[bl] at (11.0,0)  {\textbf{LightCCF} (2025)\\contrastive graph};
+  \end{tikzpicture}
+
+  \vspace{0.7em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \small\hl{Metrics}\par\vspace{0.4em}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{NDCG@10}, Recall@20; sparse: \textbf{Recall@100}, hits
+        \item 95\% CI from 1,000 user-level bootstraps
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \small\hl{Fair comparison}\par\vspace{0.4em}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Same evaluator, full catalogue, within one test set
+        \item BPR-MF was scored on Test 1 only
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \speakernote{Nhóm so với năm baseline: Popularity, BPR-MF, LightGCN và hai mô hình năm 2025 là CAGED và LightCCF. Mọi tham số đều chọn trên validation. Đợt một chấm trên test 1, BPR-MF chỉ có ở tập này. Sau đó có phân tích bổ sung, nên test 1 không còn độc lập. Vì vậy ở đợt hai, nhóm chọn lại trọng số, đóng băng mười hai cặp so sánh, rồi chấm test 2 đúng một lần. Nhóm thưa hiếm khi lọt top 10, nên có thêm Recall@100. Lưu ý: chỉ so trong cùng một tập. Đây là kết quả chính.}
+  % Source (not shown on the slide): ../results/thi_nghiem_2/giao_thuc.md; ../results/thi_nghiem_2/tham_so_chot.json
+  % ("pairs": 12 comparisons) · 3 seeds = ../results/thi_nghiem_2/r02_chon_beta/tom_tat.json ·
+  % metrics = ../bao_cao/05_danh_gia.md §5.1 · baselines = ../bao_cao/03_baseline.md §3.1; BPR-MF has no row in
+  % ../results/thi_nghiem_2/tn2_test/bang_test2.csv.
+  % Known incident (giao_thuc.md, 13 Dec 2026): a dry run exposed Popularity's Test 2 metrics and the
+  % PPR/Popularity overlap for 100 users; no parameter was chosen from them.
+\end{frame}
+
+% ================================================================ 13. Main results
+\begin{frame}[c]{PPR improves overall ranking; aspect gains are not established}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \centering
+      {\small\hl{Test 2} \muted{(April 2023, 3,206 users)}}\par\vspace{0.5em}
+      \footnotesize
+      \setlength{\tabcolsep}{2.9pt}
+      \renewcommand{\arraystretch}{1.12}
+      \begin{tabular}{@{}l r r r r@{}}
+        \toprule
+        & \multicolumn{2}{c}{NDCG@10} & R@100 & Hits \\
+        Model & all & dense & sparse & sparse \\
+        \midrule
+        Popularity                 & 0.0016 & 0.0027 & 0.0000 & 0 \\
+        CAGED                      & 0.0063 & 0.0114 & 0.0032 & 1 \\
+        \midrule
+        LightGCN (A)               & 0.0063 & 0.0113 & 0.0032 & 1 \\
+        \rowcolor{hustmain!8}
+        \ + PPR (B-new)            & \textbf{0.0077} & \textbf{0.0132} & 0.0041 & 2 \\
+        \ + PPR, aspects (E-new)  & 0.0066 & 0.0117 & 0.0041 & 1 \\
+        \midrule
+        LightCCF                   & 0.0087 & 0.0165 & 0.0056 & 0 \\
+        \rowcolor{hustmain!8}
+        \ + PPR (LCCF-B)           & \textbf{0.0093} & \textbf{0.0171} & 0.0064 & 1 \\
+        \ + PPR, aspects (LCCF-E)  & 0.0091 & 0.0168 & 0.0060 & 1 \\
+        \bottomrule
+      \end{tabular}\par\vspace{0.5em}
+      {\scriptsize\muted{Sparse hits: top-10, out of 1,695 purchases. R: Recall.}}
+    \end{column}
+    \begin{column}{0.495\textwidth}
+      \centering
+      {\small\hl{Differences with 95\% CI} \muted{($\times 10^{-3}$)}}\par\vspace{0.4em}
+      \begin{tikzpicture}[x=0.78cm, y=0.42cm, font=\scriptsize]
+        \draw[hustgray, line width=0.6pt] (0,0.45) -- (0,-9.1);
+        \node[anchor=west, font=\scriptsize\bfseries] at (-5.55,0.75) {NDCG@10, all users};
+        \ci{-0.3}{Test 1: B $-$ A}{0.133}{0.386}{0.642}{hustmain}
+        \fill[hustmain] (0.386,-0.3) circle (2.1pt);
+        \ci{-1.3}{Test 2: B-new $-$ A}{0.578}{1.493}{2.441}{hustmain}
+        \fill[hustmain] (1.493,-1.3) circle (2.1pt);
+        \ci{-2.3}{Test 2: LCCF-B $-$ LightCCF}{0.184}{0.528}{0.966}{hustmain}
+        \fill[hustmain] (0.528,-2.3) circle (2.1pt);
+        \ci{-3.3}{Test 2: E-new $-$ B-new}{-1.808}{-1.103}{-0.451}{hustnavy}
+        \fill[hustnavy] (-1.103,-3.3) circle (2.1pt);
+        \ci{-4.3}{Test 2: LCCF-E $-$ LCCF-B}{-0.488}{-0.181}{0.074}{hustnavy}
+        \filldraw[draw=hustnavy, fill=white, line width=0.8pt] (-0.181,-4.3) circle (2.1pt);
+        \node[anchor=west, font=\scriptsize\bfseries, fill=white, inner ysep=1pt] at (-5.55,-5.75) {Recall@100, sparse products};
+        \ci{-6.8}{Test 1: B $-$ A}{0.212}{0.820}{1.667}{hustmain}
+        \fill[hustmain] (0.820,-6.8) circle (2.1pt);
+        \ci{-7.8}{Test 2: B-new $-$ A}{0}{0.812}{2.437}{hustmain}
+        \filldraw[draw=hustmain, fill=white, line width=0.8pt] (0.812,-7.8) circle (2.1pt);
+        \draw[hustblack!60, line width=0.5pt] (-2,-9.1) -- (2.6,-9.1);
+        \foreach \tick in {-2,-1,0,1,2} {
+          \draw[hustblack!60] (\tick,-9.1) -- ++(0,-0.18);
+          \node[anchor=north, inner sep=2pt] at (\tick,-9.25) {$\tick$};}
+      \end{tikzpicture}\par\vspace{0.1em}
+      {\scriptsize\muted{Filled: CI excludes 0. Hollow: not conclusive.}}
+    \end{column}
+  \end{columns}
+  \speakernote{Bảng bên trái là test 2. Thêm PPR, NDCG@10 toàn bộ của LightGCN tăng từ 0,0063 lên 0,0077, và nhóm dày cũng tăng. PPR vẫn giúp LightCCF nhưng ít hơn. Với khía cạnh, E-new kém B-new, kể cả khi so bổ sung với cùng beta; còn trên LightCCF, khác biệt chưa có ý nghĩa thống kê. Biểu đồ cho thấy lợi ích chung của PPR lặp lại ở cả hai tập test. Riêng sản phẩm thưa, mức tăng có ý nghĩa ở test 1, nhưng ở test 2 khoảng tin cậy chạm không, nên chưa đủ bằng chứng. Vậy khía cạnh còn giá trị ở đâu?}
+  % Source (not shown on the slide): table = ../results/thi_nghiem_2/tn2_test/bang_test2.csv (rows POP, CAGED, A, B-new,
+  % E-new, LightCCF, LCCF-B, LCCF-E) · Test 1 CIs = ../results/kaggle_2026-12-12/bootstrap_test.csv
+  % (B - A; all ndcg@10, sparse recall@100) · Test 2 CIs = ../results/thi_nghiem_2/tn2_test/bootstrap_test2.csv
+  % (B-new - A; E-new - B-new; LCCF-B - LightCCF; LCCF-E - LCCF-B) ·
+  % spoken only: E-new vs B at equal beta 0.1, -0.0007 [-0.0013; -0.0002], SUPPLEMENTARY analysis =
+  % ../results/thi_nghiem_2/bo_sung_bao_cao/bootstrap_bo_sung.csv.
+  % LightCCF here uses tau 0.36, alpha 10 (Test 2), not the Test 1 setting of slide 4.
+\end{frame}
+
+% ================================================================ 14. Opinion Mining, explanations, limitations
+\begin{frame}[c]{Aspects do give readable explanations, within limits}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      {\small\hl{Opinion Mining quality} \muted{(lexicon v3)}}\par\vspace{0.45em}
+      \footnotesize
+      \setlength{\tabcolsep}{4pt}
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}l r r@{}}
+        \toprule
+        F1 on labelled reviews & Aspect & + sentiment \\
+        \midrule
+        Round 1 test, 70 reviews & \textbf{0.65} & 0.39 \\
+        Round 2 new set, 60 reviews & \textbf{0.61} & 0.35 \\
+        \bottomrule
+      \end{tabular}\par\vspace{1.3em}
+      {\small\hl{Explanations}}\par\vspace{0.45em}
+      \begin{tikzpicture}[baseline=(n.base)]
+        \node[card, inner sep=4pt] (n) {\Large\bfseries\color{hustmain}71.7\%};
+      \end{tikzpicture}\hspace{0.7em}%
+      \begin{minipage}[c]{0.60\linewidth}\raggedright
+        judged correct on both criteria\\
+        \muted{30 cases, system E, Test 1\\mean of two judges}
+      \end{minipage}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      {\small\hl{Example} \muted{(judged correct by both)}}\par\vspace{0.45em}
+      \begin{tikzpicture}[font=\footnotesize]
+        \node[greycard, text width=0.92\linewidth, align=left]
+          {Recommended because you often mention \hl{protection}.\\[3pt]
+           A buyer says: ``\ldots they protect my watch from scratches and bumps\ldots''};
+      \end{tikzpicture}\par\vspace{0.9em}
+      {\small\textbf{\color{hustnavy}Limitations}}\par\vspace{0.35em}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Sparse results: too few hits for firm conclusions
+        \item Post-hoc $\beta=1$ sparse gain on Test 1 did \textbf{not} replicate on Test 2
+        \item Test 2 explanations are not judged yet
+        \item One category, small labelled sets
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \speakernote{Opinion Mining tìm khía cạnh khá ổn định: F1 là 0,65 ở đợt một và 0,61 trên tập mới. Nhưng khi cần đúng cả cảm xúc, F1 chỉ còn 0,39 và 0,35. Với lời giải thích, trung bình hai người chấm là 71,7 phần trăm đúng cả hai tiêu chí, nhưng mẫu chỉ có ba mươi. Về giới hạn, beta bằng một từng giúp sản phẩm thưa trên test 1, nhưng đó là phân tích sau khi xem kết quả, và test 2 không lặp lại. Lời giải thích trên test 2 cũng chưa được chấm. Cuối cùng là kết luận.}
+  % Source (not shown on the slide): F1 = ../gold/ket_qua_test.json (70 reviews),
+  % ../results/thi_nghiem_2/r05_gold_g2/ket_qua_v3_g2.json (60 reviews), both also in r05_gold_g2/bootstrap_f1.json ·
+  % 71.7% = ../results/kaggle_2026-12-12/giai_thich/ket_qua_cham_giai_thich.csv (mean of two judges) ·
+  % example = ../results/kaggle_2026-12-12/cham_loi_giai_thich.csv row 2 (template translated, quote shortened); labels in
+  % ../gold/giai_thich/cham_giai_thich_{A,B}.xlsx (1/1 and 1/1); same user-product pair as slide 9 ·
+  % beta = 1 (B*), sparse Recall@100: Test 1 +0.0047 [0.0029; 0.0066], SUPPLEMENTARY analysis =
+  % ../results/kaggle_2026-12-12/bo_sung/bootstrap_bo_sung.csv; Test 2 -0.0005 [-0.0032; 0.0022] =
+  % ../results/thi_nghiem_2/tn2_test/bootstrap_test2.csv · Test 2 explanations: score columns still empty in
+  % ../results/thi_nghiem_2/tn2_test/cham_loi_giai_thich_test2.csv.
+\end{frame}
+
+% ================================================================ 15. Conclusion
+\section{Conclusion}
+\begin{frame}[c]{Conclusion and future work}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      {\small\hl{Answers}}\par\vspace{0.5em}
+      \small
+      \renewcommand{\arraystretch}{1.45}
+      \begin{tabular}{@{}l@{\hspace{0.7em}}>{\raggedright\arraybackslash}p{7.1cm}@{}}
+        \rqtag{RQ1} & CF baselines almost never surface sparse products. \\
+        \rqtag{RQ2} & \textbf{PPR helps overall}; the sparse gain is unproven. \\
+        \rqtag{RQ3} & Aspects bring no stable ranking gain. \\
+        \rqtag{RQ4} & Aspect detection is usable; sentiment is weak. \\
+        \rqtag{RQ5} & PPR still helps LightCCF, but less. \\
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      {\small\hl{Contribution}}\par\vspace{0.4em}
+      {\footnotesize\raggedright A component-by-component evaluation, re-tested on new data under a frozen protocol.\par}
+      \vspace{1.0em}
+      {\small\hl{Future work}}\par\vspace{0.4em}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item Finer aspects or semantic text features
+        \item More accurate opinion extraction
+        \item More categories, longer test period
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \vspace{1.4em}
+  \centering
+  \begin{tikzpicture}
+    \node[redcard, inner xsep=26pt, inner ysep=7pt, font=\large\bfseries] {Thank you \enspace|\enspace Questions?};
+  \end{tikzpicture}
+  \speakernote{Tóm lại, lọc cộng tác gần như bỏ sót sản phẩm thưa. PPR cải thiện thứ hạng chung ở cả hai tập test, và vẫn giúp LightCCF dù ít hơn, nhưng lợi ích riêng cho sản phẩm thưa chưa được chứng minh. Khía cạnh chưa giúp xếp hạng, nhưng tạo được lời giải thích. Đóng góp chính của nhóm là cách đánh giá tách từng thành phần và kiểm chứng lại trên dữ liệu mới. Tiếp theo, nhóm muốn thử khía cạnh chi tiết hơn và thêm danh mục. Cảm ơn mọi người đã lắng nghe, nhóm xin nhận câu hỏi.}
+  % Source (not shown on the slide): RQ1 = slide 4 sources · RQ2, RQ3, RQ5 = slide 13 sources, plus
+  % ../results/thi_nghiem_2/tn2_test/bootstrap_hieu_hai_hieu_test2.csv (PPR gain on LightCCF smaller than on
+  % LightGCN: -0.0010 [-0.0018; -0.0001]) and D - D' / D-new - Q-new in the two bootstrap files ·
+  % RQ4 = slide 14 sources · future work = ../bao_cao/07_ket_luan.md §3, ../HUST-Report-Theme/AspectRec_report_en.pdf §7.2.
+\end{frame}
+
+\end{document}
