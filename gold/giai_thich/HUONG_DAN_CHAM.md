@@ -67,7 +67,7 @@ Lệnh này in ra tỷ lệ đúng theo từng tiêu chí, tỷ lệ đúng cả
 
 ## Tập test 2 (R09)
 
-Bộ 60 lời giải thích của E-new trên test 2 nằm ở `gold/giai_thich/test2/`: `cham_giai_thich_A.xlsx` (Linh) và `cham_giai_thich_B.xlsx` (Dương). Hai file tạo bằng:
+Bộ 60 lời giải thích của E-new trên test 2 nằm ở `gold/giai_thich/test2/`: `cham_giai_thich_A.xlsx` (giao cho Linh, Claude chấm thay ngày 25/12/2026) và `cham_giai_thich_B.xlsx` (Dương). Hai file tạo bằng:
 
 ```
 python scripts/13_explanations.py make results/thi_nghiem_2/tn2_test/cham_loi_giai_thich_test2.csv gold/giai_thich/test2
