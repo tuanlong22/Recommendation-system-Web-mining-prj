@@ -123,7 +123,7 @@ Kết quả cho thấy lời giải thích có thể cung cấp mối liên hệ
 
 ## 5.8. Thí nghiệm 2: kiểm chứng trên test 2 (tháng 4/2023)
 
-> Khung mục này dựng trước khi chạy test 2. Chỗ **[CHỜ]** được điền sau khi việc tương ứng xong; số liệu lấy từ `results/thi_nghiem_2/`.
+> Khung mục này dựng trước khi chạy test 2 và được điền dần khi từng việc xong; số liệu lấy từ `results/thi_nghiem_2/`.
 
 ### 5.8.1. Vì sao cần thêm một tập test
 
@@ -275,4 +275,25 @@ Nguồn: `results/thi_nghiem_2/tn2_test/bootstrap_test2.csv`.
 
 ### 5.8.7. Lời giải thích trên test 2 (R09)
 
-**[CHỜ]** Tỷ lệ đúng cả hai tiêu chí trên 60 lời giải thích mới (sau bộ lọc của R08) và kappa, so với 71,7% của đợt 1.
+Bộ chấm gồm 60 lời giải thích của E-new trên test 2, chấm theo cùng hướng dẫn với mục 5.6. Lời giải thích được sinh như đợt 1, không qua bộ lọc nào, vì R08 dừng ngày 21/12/2026 (giao thức, mục 7).
+
+Kế hoạch ban đầu là hai người chấm. Vì sát hạn nộp, bản chấm A do Claude (trợ lý AI) làm thay một thành viên; bản B do một thành viên chấm. Claude chốt nhãn trước khi xem bản B, và không nhãn nào bị sửa sau khi so. Vì vậy kappa dưới đây đo độ đồng ý giữa người và Claude, không so trực tiếp được với kappa giữa hai người ở Bảng 5.
+
+**Bảng 10. Chấm lời giải thích trên test 2 (60 gợi ý, 1 người và Claude)**
+
+| Tiêu chí | A (Claude) | B (người) | Trung bình | Đồng ý | Kappa |
+| --- | --- | --- | --- | --- | --- |
+| Câu bằng chứng khen đúng khía cạnh | 71,7% | 71,7% | 71,7% | 96,7% | 0,92 |
+| Đúng khía cạnh người dùng quan tâm | 78,3% | 85,0% | 81,7% | 93,3% | 0,78 |
+| **Đúng cả hai tiêu chí** | **58,3%** | **61,7%** | **60,0%** | 96,7% | 0,93 |
+
+**Tỷ lệ đúng là 60,0%, không đạt mục tiêu 70%.** Con số này thấp hơn 71,7% của đợt 1, nhưng cả hai mẫu đều nhỏ (sai số khoảng ±12 điểm phần trăm ở đây và ±16 ở đợt 1), nên chưa thể kết luận chất lượng đã giảm. Kết luận hợp lý là mức 71,7% của đợt 1 chưa được xác nhận trên dữ liệu mới. Riêng bản chấm của người cũng cho 61,7%, nên kết luận không phụ thuộc vào việc dùng Claude.
+
+**Lỗi không còn tập trung ở Vừa vặn.** Khía cạnh này đúng cả 5 trên 5 dòng, trong khi đợt 1 chỉ đúng 44%. Lần này lỗi nằm ở các khía cạnh khác; số dòng mỗi khía cạnh rất ít nên chỉ nên xem là gợi ý:
+- **Bảo vệ (25%, 8 dòng) và Độ bám (20%, 5 dòng).** Câu bằng chứng khen chung ("Overall, great power banks") hoặc là câu chê ("the fit is poor, leaving sharp edges sticking out"). "Hold up well" nói về độ bền nhưng bị tính là độ bám.
+- **Pin (56%, 8 dòng).** Câu mô tả "supports fast wireless charging if you use a super fast charging brick" bị tính là lời khen ở cả 3 dòng dùng nó, đúng kiểu lỗi đã gặp ở mục 5.6.
+- **Camera và Hiệu năng (0%, mỗi khía cạnh 3 dòng).** "Nice camera cover" khen nắp che chứ không khen camera; "Went on fast and bubble free" nói về lắp đặt chứ không nói về tốc độ.
+
+Giá / Giá trị (7 dòng) đúng hết, Lắp đặt (12 dòng) đúng 79%.
+
+Nguồn: `results/thi_nghiem_2/r09_giai_thich_test2/` và `gold/giai_thich/test2/`.

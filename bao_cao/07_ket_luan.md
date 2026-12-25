@@ -22,8 +22,8 @@ Ngược lại, chưa có bằng chứng đủ vững để kết luận PPR c�
 - PPR chưa cải thiện ổn định nhóm thưa: trên test 2, chênh lệch Recall@100 nhóm thưa của B* so với A là −0,0005, khoảng tin cậy 95% [−0,0032; 0,0022].
 - Tín hiệu khía cạnh chưa giúp tăng chất lượng xếp hạng: E-new kém B-new; LCCF-E không vượt LCCF-B.
 - Opinion Mining còn hạn chế: F1 khía cạnh 0,65 nhưng F1 khía cạnh–cảm xúc chỉ 0,39; còn lỗi từ đa nghĩa, khía cạnh ẩn và phủ định.
-- Chất lượng giải thích chưa đồng đều: khía cạnh Tương thích / Vừa vặn đạt 44,4% đúng cả hai tiêu chí, so với 83,3% ở các khía cạnh còn lại. Đánh giá mới gồm 30 gợi ý.
-- Đánh giá mở rộng chưa hoàn tất: mục 5.8.5 (Opinion Mining v4 và mô hình học sâu/LLM) và 5.8.7 (chấm lời giải thích trên test 2) vẫn được đánh dấu [CHỜ].
+- Chất lượng giải thích chưa đồng đều: khía cạnh Tương thích / Vừa vặn đạt 44,4% đúng cả hai tiêu chí, so với 83,3% ở các khía cạnh còn lại. Trên 60 lời giải thích của test 2, tỷ lệ đúng cả hai tiêu chí chỉ còn 60,0%, dưới mục tiêu 70% (mục 5.8.7).
+- Đánh giá mở rộng chưa hoàn tất: luật Opinion Mining v4, so sánh với mô hình học sâu/LLM, biến thể hồ sơ khía cạnh và bộ lọc lời giải thích đều dừng ngày 21/12/2026 vì thiếu thời gian. Một trong hai bản chấm lời giải thích trên test 2 do trợ lý AI thực hiện (mục 5.8.7).
 
 ## 3. Hướng phát triển
 
