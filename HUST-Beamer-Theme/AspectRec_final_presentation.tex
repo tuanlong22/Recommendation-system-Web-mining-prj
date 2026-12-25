@@ -31,7 +31,7 @@
 \usepackage{amssymb}
 \usetikzlibrary{arrows.meta,positioning,calc}
 
-\title[AspectRec]{AspectRec: Aspect-Aware Recommendation for Sparse Products}
+\title[AspectRec]{Graph-Based Recommendation for Long-Tail Products with Lexicon-Based Opinion Mining and Aspect-Level Explanations}
 \author[Group 7]{Group 7}
 \date{December 2026}
 
@@ -51,16 +51,14 @@
     \node[inner sep=0pt, anchor=north west, font=\small\bfseries, text=hustblack!75] (course)
       at ([xshift=\hust@fW{coverLogoX}, yshift=-0.185\paperheight] current page.north west)
       {{\color{hustmain}\rule[-0.25ex]{2.2pt}{2.2ex}}\hspace{5pt}Web Mining (IT4868E)};
-    \node[inner sep=0pt, anchor=north west, text width=0.72\paperwidth, align=left] (title)
+    \node[inner sep=0pt, anchor=north west, text width=0.78\paperwidth, align=left] (title)
       at ([yshift=-0.045\paperheight] course.south west)
       {\usebeamerfont{title}\color{hustcover}\hyphenpenalty=10000\exhyphenpenalty=10000%
-       AspectRec: Aspect-Aware\\
-       Recommendation for Sparse Products\par};
-    \node[inner sep=0pt, anchor=north west, font=\normalsize, text=hustblack!80] (sub)
-      at ([yshift=-0.03\paperheight] title.south west)
-      {LightGCN, Personalized PageRank and lexicon-based Opinion Mining};
+       Graph-Based Recommendation for Long-Tail\\
+       Products with Lexicon-Based Opinion Mining\\
+       and Aspect-Level Explanations\par};
     \draw[hustmain, line width=1.2pt]
-      ([yshift=-0.045\paperheight] sub.south west) -- ++(0.07\paperwidth,0) coordinate (rule);
+      ([yshift=-0.045\paperheight] title.south west) -- ++(0.07\paperwidth,0) coordinate (rule);
     \node[inner sep=0pt, anchor=north west, font=\normalsize\bfseries, text=hustaccent] (group)
       at ([yshift=-0.045\paperheight] rule -| title.west)
       {Group 7\hspace{0.7em}{\mdseries\small\color{hustblack!75}December 2026}};
@@ -104,7 +102,7 @@
 \begin{frame}[plain]{}
   \aspectreccover
   \speakernote{Kính chào thầy cô và các bạn. Nhóm 7 xin trình bày đề tài môn Web Mining: AspectRec, hệ thống gợi ý hướng tới những sản phẩm có rất ít lượt mua. Ý tưởng của nhóm là ghép ba nguồn thông tin: lịch sử mua hàng, cấu trúc đồ thị và nội dung review. Câu hỏi quan trọng là từng nguồn đóng góp được bao nhiêu, và nhóm sẽ trả lời bằng thực nghiệm, kể cả khi kết quả không như mong đợi. Trước hết, mời thầy cô và các bạn xem qua lộ trình của bài nói.}
-  % Source (not shown on the slide): title, course code and members = BaoCao_TienDo_Nhom7.pdf,
+  % Source (not shown on the slide): official title, course code and members = BaoCao_TienDo_Nhom7.pdf,
   % checkpoint_presentation.tex; date = ../HUST-Report-Theme/AspectRec_report_en.pdf (cover).
 \end{frame}
 
